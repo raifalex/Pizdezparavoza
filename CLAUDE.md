@@ -32,19 +32,21 @@ This repository is currently in its initial setup phase. As the codebase grows, 
 
 ## Repository Status
 
-**Current State**: Empty repository (initial setup)
-- No source code files present yet
-- No package manager configuration
-- Clean git history
+**Current State**: Alex Agent - Fully Functional AI Content Creation System
+- Complete Python-based content automation system
+- Integrated with Claude API for high-quality content generation
+- Supports LinkedIn, Twitter/X, and Facebook
+- Vector-based knowledge management system
+- Fully automated posting and scheduling
 - Remote: `raifalex/Pizdezparavoza`
 
-### Next Steps
-When adding code to this repository, update this document to include:
-- [ ] Programming language(s) and framework(s)
-- [ ] Build system and dependency management
-- [ ] Project structure and directory layout
-- [ ] Key modules and their purposes
-- [ ] Entry points and main components
+### Project: Alex Agent
+A personalized AI system that:
+- ✅ Learns about you from multiple input sources
+- ✅ Conducts daily research on trending topics
+- ✅ Generates platform-specific content automatically
+- ✅ Posts content on schedule (fully automated)
+- ✅ Grows its knowledge base continuously
 
 ---
 
@@ -85,21 +87,84 @@ When adding code to this repository, update this document to include:
 
 ## Codebase Structure
 
-**Status**: To be defined when code is added
+**Status**: Fully implemented Python application
 
-### Planned Directory Structure
+### Directory Structure
 ```
-/
-├── src/           # Source code (if applicable)
-├── tests/         # Test files
-├── docs/          # Documentation
-├── scripts/       # Build and utility scripts
-├── config/        # Configuration files
-└── CLAUDE.md      # This file
+Pizdezparavoza/
+├── alex_agent/                     # Main application package
+│   ├── knowledge_base/             # Persona and memory system
+│   │   └── persona.py              # Core knowledge management
+│   ├── input_processors/           # Handle all input types
+│   │   └── processor.py            # Text, file, audio processing
+│   ├── research_engine/            # Daily research and trends
+│   │   └── researcher.py           # Topic research and ideas
+│   ├── content_generators/         # Content creation engine
+│   │   └── generator.py            # Platform-specific generation
+│   ├── posting_agents/             # Social media posting
+│   │   └── poster.py               # API integrations
+│   ├── scheduler/                  # Automation and orchestration
+│   │   └── daily_scheduler.py     # Daily workflow management
+│   └── config/                     # Configuration files
+│       ├── config.yaml             # Main settings
+│       └── .env                    # API keys (not in git)
+├── data/                           # Generated data (not in git)
+│   ├── alex_persona.json           # Structured persona data
+│   ├── chroma_db/                  # Vector database
+│   ├── generated_content/          # All posted content
+│   └── plans/                      # Daily content plans
+├── logs/                           # Posting logs (not in git)
+├── alex_agent.py                   # Main CLI entry point
+├── requirements.txt                # Python dependencies
+├── setup.sh                        # Setup script
+├── README.md                       # User documentation
+├── CLAUDE.md                       # This file
+└── .gitignore                      # Git ignore rules
 ```
 
 ### Key Components
-*To be documented as the project develops*
+
+#### 1. Knowledge Base (`knowledge_base/persona.py`)
+- Stores everything learned about Alex
+- Vector database (ChromaDB) for semantic search
+- Structured persona data (JSON)
+- Retrieves relevant memories for content generation
+
+#### 2. Input Processors (`input_processors/processor.py`)
+- Text input processing
+- File uploads (PDF, DOCX, TXT)
+- Audio transcription (Whisper API)
+- Batch processing support
+
+#### 3. Research Engine (`research_engine/researcher.py`)
+- Daily trend research (Hacker News, Reddit, TechCrunch)
+- Content opportunity identification
+- Topic relevance scoring
+- Hashtag suggestions
+
+#### 4. Content Generators (`content_generators/generator.py`)
+- LinkedIn: Professional, thought-provoking posts
+- Twitter/X: Sophisticated tweets and threads
+- Facebook: Hilarious, entertaining posts
+- Uses Claude API for high-quality generation
+
+#### 5. Posting Agents (`posting_agents/poster.py`)
+- Twitter API v2 integration (Tweepy)
+- LinkedIn API integration
+- Facebook Graph API integration
+- Posting history and logging
+
+#### 6. Scheduler (`scheduler/daily_scheduler.py`)
+- Morning research routine
+- Scheduled content generation
+- Automated posting
+- Error handling and logging
+
+#### 7. Main CLI (`alex_agent.py`)
+- User-friendly command-line interface
+- Feed information commands
+- Content generation and testing
+- System status monitoring
 
 ---
 
@@ -284,19 +349,83 @@ When creating PRs:
 ## Project-Specific Notes
 
 ### Technology Stack
-*To be documented when technologies are chosen*
+
+**Language**: Python 3.8+
+
+**Core Libraries**:
+- `anthropic` - Claude API for content generation
+- `chromadb` - Vector database for knowledge storage
+- `sentence-transformers` - Text embeddings
+- `tweepy` - Twitter API integration
+- `requests` - HTTP requests for LinkedIn/Facebook
+- `schedule` - Task scheduling
+- `rich` - Beautiful CLI output
+
+**File Processing**:
+- `PyPDF2` - PDF reading
+- `python-docx` - Word documents
+- `pydub` - Audio processing
+
+**Research**:
+- `beautifulsoup4` - Web scraping
+- `feedparser` - RSS feeds
 
 ### Dependencies
-*To be documented when dependencies are added*
+
+All dependencies are listed in `requirements.txt`. Install with:
+```bash
+pip install -r requirements.txt
+```
+
+See README.md for detailed setup instructions.
 
 ### Environment Setup
-*To be documented when project structure is established*
+
+1. Run setup script:
+   ```bash
+   ./setup.sh
+   ```
+
+2. Configure API keys in `alex_agent/config/.env`
+
+3. Feed your persona:
+   ```bash
+   python alex_agent.py feed "Your information here"
+   ```
+
+4. Test the system:
+   ```bash
+   python alex_agent.py test
+   ```
 
 ### Build Process
-*To be documented when build system is configured*
+
+No build process required (pure Python).
+
+For distribution:
+```bash
+# Create virtual environment
+python3 -m venv venv
+source venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
+```
 
 ### Deployment
-*To be documented when deployment process is established*
+
+**Local Deployment**:
+```bash
+python alex_agent.py run
+```
+
+**Server Deployment** (using systemd):
+1. Create service file `/etc/systemd/system/alex-agent.service`
+2. Configure to run `alex_agent.py run`
+3. Enable and start service
+
+**Docker** (future):
+- Dockerfile can be added for containerization
 
 ---
 

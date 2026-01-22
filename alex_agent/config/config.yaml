@@ -1,0 +1,83 @@
+# Alex Agent Configuration
+# This file controls the behavior of the content generation system
+
+# Alex's Profile Settings
+profile:
+  name: "Alex"
+  learning_mode: true  # Continuously learn from new inputs
+  tone:
+    linkedin: "professional, knowledgeable, thought-provoking"
+    twitter: "sophisticated, authoritative, insightful"
+    facebook: "funny, hilarious, entertaining"
+
+# Content Generation Settings
+content:
+  daily_posts:
+    linkedin: 1  # Number of posts per day
+    twitter: 3   # Number of tweets per day
+    facebook: 1  # Number of Facebook posts per day
+
+  post_times:  # When to post (24-hour format, UTC)
+    linkedin: ["09:00", "14:00"]  # Morning and afternoon
+    twitter: ["08:00", "13:00", "18:00"]  # Morning, lunch, evening
+    facebook: ["20:00"]  # Evening when group is active
+
+  research_topics:
+    - "AI and Machine Learning"
+    - "Technology Trends"
+    - "Business Innovation"
+    - "Leadership"
+    - "Productivity"
+    # Add more topics as Alex's interests grow
+
+# Platform-Specific Settings
+platforms:
+  linkedin:
+    enabled: true
+    max_length: 3000
+    hashtag_count: 3-5
+    include_emojis: false
+    style: "thought leadership"
+
+  twitter:
+    enabled: true
+    max_length: 280
+    thread_enabled: true  # Can create threads
+    hashtag_count: 1-2
+    style: "insightful, punchy"
+
+  facebook:
+    enabled: true
+    group: "rusim al rusim"
+    max_length: 1000
+    style: "humorous, relatable"
+    include_emojis: true
+
+# Research Settings
+research:
+  sources:
+    - "hackernews"
+    - "reddit"
+    - "techcrunch"
+    - "linkedin_trending"
+  daily_research_time: "06:00"  # When to do daily research
+  trending_topics_count: 10
+
+# Knowledge Base Settings
+knowledge_base:
+  embedding_model: "all-MiniLM-L6-v2"
+  max_results: 5  # How many relevant memories to retrieve
+  similarity_threshold: 0.7
+
+# Safety and Quality Control
+safety:
+  content_review: false  # Set to true to require manual review before posting
+  profanity_filter: true
+  fact_check: true
+  min_quality_score: 0.7
+
+# Logging
+logging:
+  level: "INFO"
+  save_generated_content: true
+  log_file: "logs/alex_agent.log"

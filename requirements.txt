@@ -1,0 +1,38 @@
+# Alex Agent - Personalized AI Content Creation System
+# Core Dependencies
+
+# AI and LLM
+anthropic>=0.18.0              # Claude API client
+openai>=1.0.0                  # Fallback option and Whisper for audio
+
+# Data Processing
+pandas>=2.0.0                  # Data manipulation
+numpy>=1.24.0                  # Numerical operations
+chromadb>=0.4.0                # Vector database for knowledge base
+sentence-transformers>=2.2.0   # Text embeddings
+
+# File Processing
+PyPDF2>=3.0.0                  # PDF reading
+python-docx>=0.8.11            # Word document reading
+pydub>=0.25.1                  # Audio processing
+python-magic>=0.4.27           # File type detection
+
+# Web and APIs
+requests>=2.31.0               # HTTP requests
+python-dotenv>=1.0.0           # Environment variable management
+tweepy>=4.14.0                 # Twitter/X API
+facebook-sdk>=3.1.0            # Facebook API
+linkedin-api>=2.0.0            # LinkedIn API (unofficial)
+
+# Scheduling and Automation
+schedule>=1.2.0                # Task scheduling
+apscheduler>=3.10.0            # Advanced scheduling
+
+# Web Scraping (for research)
+beautifulsoup4>=4.12.0         # HTML parsing
+feedparser>=6.0.10             # RSS feed parsing
+
+# Utilities
+pyyaml>=6.0                    # YAML configuration
+python-dateutil>=2.8.2         # Date utilities
+rich>=13.0.0                   # Beautiful terminal output

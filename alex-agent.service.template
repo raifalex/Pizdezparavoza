@@ -1,0 +1,34 @@
+# Alex Agent - Systemd Service File Template
+#
+# Installation:
+# 1. Copy this file: sudo cp alex-agent.service.template /etc/systemd/system/alex-agent.service
+# 2. Edit the file and update paths: sudo nano /etc/systemd/system/alex-agent.service
+# 3. Reload systemd: sudo systemctl daemon-reload
+# 4. Enable service: sudo systemctl enable alex-agent
+# 5. Start service: sudo systemctl start alex-agent
+# 6. Check status: sudo systemctl status alex-agent
+#
+# View logs: sudo journalctl -u alex-agent -f
+
+[Unit]
+Description=Alex Agent - AI Content Creation System
+After=network.target
+
+[Service]
+Type=simple
+User=YOUR_USERNAME
+WorkingDirectory=/path/to/Pizdezparavoza
+Environment="PATH=/path/to/Pizdezparavoza/venv/bin:/usr/bin"
+ExecStart=/path/to/Pizdezparavoza/venv/bin/python /path/to/Pizdezparavoza/alex_agent.py run
+
+# Restart on failure
+Restart=on-failure
+RestartSec=10s
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=alex-agent
+
+[Install]
+WantedBy=multi-user.target
