@@ -16,6 +16,38 @@ Alex Agent is an intelligent, fully-automated content creation and posting syste
 - **📈 Growing Knowledge Base**: Continuously learns and improves based on your persona
 - **🔍 Semantic Search**: Retrieves relevant memories using vector embeddings
 
+## 🎯 Research Pillar Strategy
+
+Alex Agent uses a sophisticated **"Broad Pillars, Not Narrow Searches"** approach to content discovery.
+
+Instead of searching for specific events ("Did X company get hacked?"), it searches for broad themes ("Corporate Resilience", "Tech Culture", "Hacker Economy") ensuring you **always have relevant content**.
+
+### Research Pillars by Platform
+
+**📊 LinkedIn** - "Holistic Leader"
+- **Human OS in High-Tech**: Burnout, mental health, work culture, impostor syndrome
+- **C-Suite Perspective**: ROI of security, compliance, business impact, budget decisions
+- **Next Gen**: Career development, mentorship, education gaps, future of roles
+
+**🐦 Twitter/X** - "Pulse & Edge"
+- **Hacker Economy**: Ransomware, zero-days, threat intelligence, attack techniques
+- **Hyped vs Reality**: Cut through vendor BS, buzzword detection, pragmatic engineering
+- **Builder's Journey**: Building in public, creator economy, side projects
+
+**📘 Facebook (Rusim BeHitech)** - "Cultural Insider"
+- **Culture Clash**: Soviet/Ukraine background meets Israeli innovation culture
+- **Golden Handcuffs**: Tech salaries, lifestyle, high-tech bubble realities
+
+**😂 Facebook (Rusim al Rusim)** - "Everyday Chaos"
+- **Israeli Survival Guide**: Bureaucracy, daily life friction, customer service nightmares
+- **Family Inc**: Parenting chaos, marriage dynamics, holiday stress, relatable humor
+
+Each pillar contains dozens of keywords that the research engine tracks across multiple sources (Hacker News, Reddit, TechCrunch, LinkedIn Trending).
+
+**See RESEARCH_PILLARS.md for complete strategy documentation.**
+
+---
+
 ## 🏗️ Architecture
 
 ```
@@ -63,6 +95,18 @@ nano alex_agent/config/.env
 
 ### 3. Feed Your Persona
 
+**Option A: Use Pre-configured Persona (Fastest)**
+
+If the default persona fits (cybersecurity leader, Soviet/Ukraine background, Israeli resident):
+
+```bash
+python initialize_alex_persona.py
+```
+
+This initializes a complete persona with professional background, cultural context, expertise, and personality.
+
+**Option B: Customize Your Own Persona**
+
 Teach Alex Agent about yourself:
 
 ```bash
@@ -72,7 +116,7 @@ python alex_agent.py feed "I'm a tech entrepreneur passionate about AI ethics. I
 # Feed from files (PDF, DOCX, TXT)
 python alex_agent.py feed-file path/to/your/bio.pdf --category professional_background
 
-# Feed structured profile data (edit example below)
+# Feed structured profile data
 python -c "
 from alex_agent.knowledge_base.persona import AlexPersona
 from alex_agent.input_processors.processor import InputProcessor

@@ -85,8 +85,19 @@ class ResearchEngine:
             return []
 
     def _research_reddit(self) -> List[Dict[str, Any]]:
-        """Get trending topics from relevant subreddits"""
-        subreddits = ["technology", "artificial", "programming", "Futurology"]
+        """Get trending topics from relevant subreddits based on research pillars"""
+        # Get subreddits from config
+        reddit_config = self.config.get("research", {}).get("reddit_subreddits", {})
+        subreddits = []
+
+        # Flatten all subreddits from all categories
+        for category, subs in reddit_config.items():
+            subreddits.extend(subs)
+
+        # Fallback to defaults if config not loaded
+        if not subreddits:
+            subreddits = ["technology", "artificial", "programming", "Futurology"]
+
         topics = []
 
         try:
@@ -174,54 +185,111 @@ class ResearchEngine:
         return opportunities[:5]  # Top 5 opportunities
 
     def _score_topic_relevance(self, topic: Dict, interests: List[str]) -> float:
-        """Score how relevant a topic is to Alex's interests"""
+        """
+        Score how relevant a topic is to Alex's interests using research pillars
+        """
         title = topic.get("title", "").lower()
+        summary = topic.get("summary", "").lower()
+        content = f"{title} {summary}"
+
         score = 0.0
+        matched_pillars = []
 
-        # Check if any interest keywords appear in the title
-        for interest in interests:
-            if interest.lower() in title:
-                score += 0.3
+        # Load research pillars from config
+        pillars = self.config.get("content", {}).get("research_pillars", {})
 
-        # Bonus for high engagement (if available)
+        # Score against all pillars
+        for platform, platform_pillars in pillars.items():
+            for pillar in platform_pillars:
+                pillar_name = pillar.get("name", "")
+                keywords = pillar.get("keywords", [])
+
+                # Count keyword matches
+                matches = sum(1 for keyword in keywords if keyword.lower() in content)
+
+                if matches > 0:
+                    # Higher weight for more matches
+                    pillar_score = min(matches * 0.15, 0.6)
+                    score += pillar_score
+                    matched_pillars.append({
+                        "platform": platform,
+                        "pillar": pillar_name,
+                        "matches": matches
+                    })
+
+        # Bonus for high engagement
         if topic.get("score", 0) > 100:
             score += 0.2
+        if topic.get("score", 0) > 500:
+            score += 0.1
+
+        # Store matched pillars for later use
+        topic["matched_pillars"] = matched_pillars
 
         return min(score, 1.0)
 
     def _recommend_platforms(self, topic: Dict) -> List[str]:
-        """Recommend which platforms this topic is best suited for"""
-        platforms = []
+        """
+        Recommend which platforms this topic is best suited for
+        Uses pillar matching to intelligently route content
+        """
+        platforms = set()
 
-        # Technical topics -> LinkedIn and Twitter
-        tech_keywords = ["ai", "machine learning", "programming", "technology", "software"]
-        if any(keyword in topic.get("title", "").lower() for keyword in tech_keywords):
-            platforms.extend(["linkedin", "twitter"])
+        # Use matched pillars to determine best platforms
+        matched_pillars = topic.get("matched_pillars", [])
 
-        # Trending topics -> Twitter
-        if topic.get("score", 0) > 200:
-            if "twitter" not in platforms:
-                platforms.append("twitter")
+        if matched_pillars:
+            for match in matched_pillars:
+                platform = match["platform"]
 
-        # Funny/entertaining -> Facebook
-        funny_keywords = ["funny", "hilarious", "joke", "meme"]
-        if any(keyword in topic.get("title", "").lower() for keyword in funny_keywords):
-            platforms.append("facebook")
+                # Map research pillar platform to actual posting platform
+                if platform == "linkedin":
+                    platforms.add("linkedin")
+                elif platform == "twitter":
+                    platforms.add("twitter")
+                elif platform == "facebook_hitech":
+                    platforms.add("facebook")  # Rusim BeHitech
+                elif platform == "facebook_rusim":
+                    platforms.add("facebook")  # Rusim al Rusim
 
-        return platforms if platforms else ["linkedin"]
+        # High engagement content -> Also good for Twitter
+        if topic.get("score", 0) > 300:
+            platforms.add("twitter")
+
+        # If no matches, default to LinkedIn
+        if not platforms:
+            platforms.add("linkedin")
+
+        return list(platforms)
 
     def _suggest_content_angle(self, topic: Dict) -> str:
-        """Suggest how to approach this topic"""
-        angles = [
-            "Share your expert perspective on this trending topic",
-            "Provide a contrarian view that challenges conventional thinking",
-            "Break down the implications for businesses/professionals",
-            "Share a personal experience related to this topic",
-            "Make predictions about where this trend is heading"
-        ]
+        """
+        Suggest how to approach this topic based on matched pillars
+        """
+        matched_pillars = topic.get("matched_pillars", [])
 
-        # Simple logic - can be enhanced with AI
-        return angles[0]
+        # Create pillar-specific angles
+        pillar_angles = {
+            "Human OS in High-Tech": "Share insight about the human side of tech, relating to burnout or mental health",
+            "C-Suite Perspective": "Break down the business and financial implications for executives",
+            "Next Gen Education & Career": "Provide mentorship perspective for early-career professionals",
+            "Hacker Economy": "Analyze the attack technique or threat landscape implications",
+            "Hyped vs Reality": "Cut through the hype with practical, engineering reality",
+            "Builder's Journey": "Share personal lessons from building or creating",
+            "Culture Clash": "Highlight the cultural dynamics from Russian-Israeli perspective",
+            "Golden Handcuffs": "Make it relatable to the high-tech lifestyle in Israel",
+            "Israeli Survival Guide": "Turn daily Israeli friction into comedy",
+            "Family Inc": "Find the universal family chaos humor"
+        }
+
+        # Use the highest-scoring pillar's angle
+        if matched_pillars:
+            best_match = max(matched_pillars, key=lambda x: x["matches"])
+            pillar_name = best_match["pillar"]
+            return pillar_angles.get(pillar_name, "Share your expert perspective on this trending topic")
+
+        # Default angles if no pillar match
+        return "Share your expert perspective on this trending topic"
 
     def get_trending_hashtags(self, platform: str = "twitter") -> List[str]:
         """

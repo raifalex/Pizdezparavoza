@@ -5,10 +5,17 @@
 profile:
   name: "Alex"
   learning_mode: true  # Continuously learn from new inputs
+  background:
+    cultural: "Soviet/Ukraine background, living in Israel"
+    professional: "High-Tech Security/CISO, 15+ years experience"
+    location: "Tel Aviv/Netanya area"
+    languages: ["Russian", "English", "Hebrew"]
+    family: "Married with children"
   tone:
-    linkedin: "professional, knowledgeable, thought-provoking"
-    twitter: "sophisticated, authoritative, insightful"
-    facebook: "funny, hilarious, entertaining"
+    linkedin: "holistic leader, strategic thinker, bridging business and security"
+    twitter: "sharp, technical, cuts through hype, builder mindset"
+    facebook_hitech: "cultural insider, Russian-Israeli tech experience"
+    facebook_rusim: "relatable chaos, everyday Israeli life, family humor"
 
 # Content Generation Settings
 content:
@@ -22,13 +29,61 @@ content:
     twitter: ["08:00", "13:00", "18:00"]  # Morning, lunch, evening
     facebook: ["20:00"]  # Evening when group is active
 
-  research_topics:
-    - "AI and Machine Learning"
-    - "Technology Trends"
-    - "Business Innovation"
-    - "Leadership"
-    - "Productivity"
-    # Add more topics as Alex's interests grow
+  # Research Pillars - Structured approach to content discovery
+  research_pillars:
+    linkedin:
+      - name: "Human OS in High-Tech"
+        keywords: ["burnout", "impostor syndrome", "neurodiversity", "ADHD", "autism in tech",
+                   "remote work", "quiet quitting", "mental health", "executive wellness",
+                   "productivity hacks", "work-life balance", "tech culture"]
+
+      - name: "C-Suite Perspective"
+        keywords: ["ROI of security", "budget", "layoffs", "hiring", "boardroom",
+                   "GDPR", "compliance", "EU AI Act", "breach consequences", "legal",
+                   "reputation", "business impact", "CISO challenges"]
+
+      - name: "Next Gen Education & Career"
+        keywords: ["entry-level jobs", "CISSP", "certification value", "gatekeeping",
+                   "mentorship", "soft skills", "career transition", "junior developers",
+                   "future of CISO", "security education"]
+
+    twitter:
+      - name: "Hacker Economy"
+        keywords: ["ransomware", "zero-day", "social engineering", "deepfakes",
+                   "smishing", "nation-state", "cyber warfare", "open source vulnerabilities",
+                   "threat actors", "attack techniques", "breach analysis"]
+
+      - name: "Hyped vs Reality"
+        keywords: ["AI snake oil", "overpriced tools", "zero trust", "SASE", "quantum",
+                   "buzzwords", "marketing vs engineering", "security theater", "vendor hype",
+                   "tool fatigue", "complexity"]
+
+      - name: "Builder's Journey"
+        keywords: ["building in public", "no-code", "automation", "creator economy",
+                   "writing for technical people", "side projects", "personal brand",
+                   "course creation", "book writing"]
+
+    facebook_hitech:
+      - name: "Culture Clash"
+        keywords: ["Israeli workplace", "chutzpah", "post-soviet work ethic",
+                   "management styles", "language barriers", "hebrish", "cultural differences",
+                   "Russian-Israeli tech", "integration", "workplace communication"]
+
+      - name: "Golden Handcuffs"
+        keywords: ["tech salaries Israel", "stock options", "office perks", "tenbus",
+                   "cost of living", "Tel Aviv", "Netanya", "high tech bubble",
+                   "compensation", "benefits", "lifestyle"]
+
+    facebook_rusim:
+      - name: "Israeli Survival Guide"
+        keywords: ["bituah leumi", "bureaucracy", "driving in Israel", "customer service",
+                   "education system", "WhatsApp groups", "heat", "weather", "misrad hapnim",
+                   "israeli daily life", "public services"]
+
+      - name: "Family Inc"
+        keywords: ["parenting", "marriage", "husband vs wife", "kids and screens",
+                   "weekend plans", "holiday stress", "Passover", "Novy God", "family chaos",
+                   "school", "children", "family life"]
 
 # Platform-Specific Settings
 platforms:
@@ -60,8 +115,21 @@ research:
     - "reddit"
     - "techcrunch"
     - "linkedin_trending"
+
+  # Reddit sources by pillar
+  reddit_subreddits:
+    security: ["netsec", "cybersecurity", "AskNetsec", "blueTeamsec"]
+    tech_culture: ["cscareerquestions", "ExperiencedDevs", "programming", "technology"]
+    leadership: ["leadership", "managers", "entrepreneur"]
+    israeli_life: ["Israel", "TelAviv"]
+    parenting: ["Parenting", "daddit"]
+    remote_work: ["remotework", "digitalnomad"]
+
   daily_research_time: "06:00"  # When to do daily research
   trending_topics_count: 10
+
+  # How aggressively to match pillar keywords (0.0-1.0)
+  pillar_match_threshold: 0.3
 
 # Knowledge Base Settings
 knowledge_base:

@@ -33,13 +33,30 @@ nano alex_agent/config/.env
 
 ## Step 3: Feed Your Persona (2 minutes)
 
+### Option A: Use Pre-configured Alex Persona (Fastest)
+
+If you want to use the pre-configured persona (cybersecurity leader, Soviet/Ukraine background, living in Israel):
+
+```bash
+python initialize_alex_persona.py
+```
+
+This sets up a complete persona with:
+- Professional background (CISO, 15+ years)
+- Cultural context (Russian-Israeli)
+- Expertise areas (Security, Leadership, Business)
+- Personality and values
+- Writing style and preferences
+
+### Option B: Customize Your Own Persona
+
 Tell Alex Agent about yourself:
 
 ```bash
 # Quick bio
-python alex_agent.py feed "I'm a tech entrepreneur with 10 years of experience in AI and machine learning. I'm passionate about innovation, leadership, and ethical AI development. I love sharing insights about technology trends and business strategy."
+python alex_agent.py feed "I'm a tech entrepreneur with 10 years of experience in AI and machine learning. I'm passionate about innovation, leadership, and ethical AI development."
 
-# Add interests and expertise
+# Add structured profile
 python -c "
 from alex_agent.knowledge_base.persona import AlexPersona
 from alex_agent.input_processors.processor import InputProcessor
@@ -48,10 +65,10 @@ persona = AlexPersona()
 processor = InputProcessor(persona)
 
 profile = {
-    'interests': ['AI', 'Machine Learning', 'Leadership', 'Innovation', 'Tech Trends'],
-    'expertise_areas': ['Artificial Intelligence', 'Business Strategy', 'Python', 'Product Development'],
-    'personality_traits': ['analytical', 'innovative', 'thoughtful', 'passionate'],
-    'values': ['integrity', 'continuous learning', 'innovation', 'impact']
+    'interests': ['AI', 'Machine Learning', 'Leadership', 'Innovation'],
+    'expertise_areas': ['Artificial Intelligence', 'Business Strategy', 'Python'],
+    'personality_traits': ['analytical', 'innovative', 'thoughtful'],
+    'values': ['integrity', 'continuous learning', 'innovation']
 }
 
 processor.process_structured_profile(profile)
