@@ -1,0 +1,290 @@
+"""
+Central configuration for the Autonomous Thought Leadership Engine.
+
+Contains all settings, boundaries, and parameters for content generation,
+research, and optimization.
+"""
+
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# API Keys
+ANTHROPIC_API_KEY = os.getenv('ANTHROPIC_API_KEY')
+SERPER_API_KEY = os.getenv('SERPER_API_KEY', None)  # Optional
+
+# Paths
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(PROJECT_ROOT, 'data')
+OUTPUT_DIR = os.path.join(PROJECT_ROOT, 'outputs')
+LOG_DIR = os.path.join(DATA_DIR, 'logs')
+
+# Professional Boundaries - CRITICAL
+CONTENT_BOUNDARIES = {
+    'never_mention': [
+        'Current employer name or company brand',
+        'Company-specific projects, products, or initiatives',
+        'Internal company processes or org structure',
+        'Company certifications or achievements (frame as industry knowledge)',
+        'Workplace colleagues by name',
+        'Company financial, business, or customer information',
+        'Proprietary methodologies tied to employer'
+    ],
+    'acceptable': [
+        'CISO role and responsibilities (generic)',
+        'Enterprise security challenges (industry-wide)',
+        'Compliance frameworks (ISO 27001, SOC 2, HIPAA, HITRUST) as personal expertise',
+        'Technology stacks (AWS, Kubernetes, etc.) as professional tools',
+        'Incident response experiences (fully anonymized)',
+        'Security architecture patterns (generalized)',
+        'Industry trends and analysis'
+    ],
+    'framing_examples': {
+        'bad': [
+            '"We just achieved HITRUST certification..."',
+            '"At [company], our approach to..."',
+            '"My team deployed..."',
+            '"Our product now supports..."'
+        ],
+        'good': [
+            '"HITRUST certification from a CISO perspective: what actually matters..."',
+            '"In enterprise environments, effective approaches to..."',
+            '"Implementing zero trust in production systems..."',
+            '"When evaluating security tools, enterprises should..."'
+        ]
+    }
+}
+
+# Stream Focus Areas
+FOCUS_AREAS = {
+    'professional': [
+        "AI Security & Threat Modeling",
+        "SaaS Supply Chain Risk Management",
+        "SOC 2 & ISO 27001 Practical Implementation",
+        "Incident Response Leadership",
+        "Zero Trust Architecture",
+        "HIPAA/HITRUST Compliance (as subject matter expertise)",
+        "Enterprise CISO Strategy",
+        "Vendor Risk Management",
+        "Cloud Security Best Practices",
+        "Security Culture Building"
+    ],
+    'cultural': [
+        "Russian-Israeli Cultural Identity",
+        "Parenting & Security Metaphors",
+        "Golan Heights Travel & Photography",
+        "Immigrant Experience Stories",
+        "Daily Life Absurdities as Life Lessons",
+        "Cross-cultural Tech Perspectives",
+        "Family-Centric Security Thinking"
+    ],
+    'educational': [
+        "Career Pivot Strategies in Tech",
+        "Teaching Complex Security to Beginners",
+        "Imposter Syndrome in Cybersecurity",
+        "Financial Literacy for Children",
+        "Backup Plan Philosophy & Resilience",
+        "Zero to Hero Career Roadmap",
+        "Breaking into Cybersecurity",
+        "Mentorship in Tech"
+    ]
+}
+
+# Content Stream Distribution Targets
+STREAM_DISTRIBUTION = {
+    'professional': 0.40,  # 40% of posts
+    'cultural': 0.30,      # 30% of posts
+    'educational': 0.30    # 30% of posts
+}
+
+# Writing Style Rules Per Stream
+STYLE_RULES = {
+    'professional': {
+        'tone': 'Direct, no BS, technical but accessible',
+        'structure': 'Lead with insight, back with evidence',
+        'length': {'linkedin': '150-300 words', 'twitter': '150-280 chars'},
+        'citations': 'Always cite sources for technical claims',
+        'avoid': ['emojis', 'corporate jargon', 'AI phrases like "delve into"'],
+        'signature': 'Assume Breach mindset - analyze as if already compromised',
+        'voice': 'First-person for experience, third-person for analysis',
+        'boundary': 'NEVER reference employer - independent expert only'
+    },
+    'cultural': {
+        'tone': 'Humorous, self-aware, storytelling',
+        'structure': 'Anecdote -> Observation -> Universal truth',
+        'length': {'linkedin': '200-400 words', 'facebook': '200-500 words'},
+        'allow': ['Occasional Russian/Hebrew phrases for flavor'],
+        'signature': 'Find the absurd, make it meaningful',
+        'voice': 'First-person, conversational'
+    },
+    'educational': {
+        'tone': 'Encouraging, practical, mentor-like',
+        'structure': 'Problem -> Solution -> Actionable steps',
+        'length': {'linkedin': '200-350 words', 'twitter': '200-280 chars'},
+        'avoid': ['Condescension', 'oversimplification'],
+        'signature': "You can do this, here's how",
+        'voice': 'Second-person (talking to the student)'
+    }
+}
+
+# Thought Leadership Goals
+AUTHORITY_TARGETS = {
+    'monthly_viral_posts': 1,  # Posts with >10K impressions
+    'engagement_growth_rate': 0.15,  # 15% month-over-month
+    'influencer_mentions': 3,  # Times mentioned by top influencers
+    'speaking_invitations': 1,  # Inbound opportunities per quarter
+}
+
+# Platform-Specific Optimization
+PLATFORM_CONFIG = {
+    'linkedin': {
+        'optimal_length': '1000-1500 chars',
+        'optimal_times': ['Tue 8am', 'Wed 12pm', 'Thu 5pm'],
+        'hashtag_count': '3-5',
+        'formats': ['long-form', 'carousel', 'document', 'poll'],
+        'engagement_mechanics': ['question_end', 'tag_companies', 'line_breaks']
+    },
+    'twitter': {
+        'optimal_length': '200-280 chars (single) or 8-12 tweet thread',
+        'optimal_times': ['Wed 9am', 'Thu 1pm', 'Fri 6pm'],
+        'hashtag_count': '1-2',
+        'formats': ['thread', 'single', 'quote_tweet'],
+        'engagement_mechanics': ['polls', 'numbered_lists', 'debate_prompt']
+    },
+    'facebook': {
+        'optimal_length': '200-500 words',
+        'optimal_times': ['Wed 2pm', 'Fri 1pm', 'Sat 12pm'],
+        'hashtag_count': '0-2',
+        'formats': ['story', 'photo_caption', 'discussion'],
+        'engagement_mechanics': ['invite_stories', 'create_debate']
+    }
+}
+
+# Viral Content Patterns
+VIRAL_HOOKS = [
+    "Everyone's wrong about {topic}",
+    "I learned this the hard way: {lesson}",
+    "{Number}% of {audience} make this mistake",
+    "This is the {superlative} advice I can give about {topic}",
+    "Unpopular opinion: {contrarian_take}",
+    "Here's what nobody tells you about {topic}",
+    "I analyzed {number} {things} and found {insight}"
+]
+
+# Authority-Building Content Types
+AUTHORITY_CONTENT_TYPES = {
+    'professional': [
+        'original_framework',
+        'data_analysis',
+        'contrarian_take',
+        'case_study',
+        'prediction',
+        'hot_take'
+    ],
+    'cultural': [
+        'immigrant_perspective',
+        'family_metaphor',
+        'origin_story',
+        'cultural_observation'
+    ],
+    'educational': [
+        'playbook',
+        'myth_busting',
+        'behind_scenes',
+        'resource_list'
+    ]
+}
+
+# Research Configuration
+RESEARCH_CONFIG = {
+    'professional': {
+        'frequency_hours': 2,
+        'max_articles_per_cycle': 15,
+        'min_relevance_score': 7
+    },
+    'cultural': {
+        'frequency_hours': 6,
+        'max_articles_per_cycle': 10,
+        'min_relevance_score': 7
+    },
+    'educational': {
+        'frequency_hours': 12,
+        'max_articles_per_cycle': 10,
+        'min_relevance_score': 7
+    }
+}
+
+# Source Quality Thresholds
+SOURCE_QUALITY_CONFIG = {
+    'min_score_to_add': 6,
+    'min_score_to_keep': 4,
+    'score_decay_factor': 0.9,
+    'max_sources_per_stream': 100
+}
+
+# API Rate Limiting
+RATE_LIMITS = {
+    'claude_requests_per_minute': 50,
+    'serper_requests_per_hour': 100,
+    'jina_requests_per_minute': 20
+}
+
+# Influencers to Monitor
+INFLUENCERS_TO_TRACK = [
+    'Brian Krebs',
+    'Bruce Schneier',
+    'Katie Moussouris',
+    'Troy Hunt',
+    'Mikko Hypponen',
+    'Tavis Ormandy',
+    'Nicole Perlroth',
+    'Jeremiah Grossman'
+]
+
+# Alex Raif Persona
+PERSONA = {
+    'name': 'Alex Raif',
+    'role': 'CISO',
+    'location': 'Netanya, Israel',
+    'background': 'Russian-Israeli immigrant',
+    'philosophy': 'Assume Breach',
+    'unique_aspects': [
+        'Father building 24-week cybersecurity career course',
+        'Semi-trailer license as backup plan',
+        'Russian-Israeli dual perspective'
+    ],
+    'signature_frameworks': [
+        'Assume Breach Parenting',
+        'The Semi-Trailer Principle',
+        'Russian-Israeli CISO Lens',
+        'Zero to Hero Roadmap'
+    ]
+}
+
+# Logging
+LOG_LEVEL = 'INFO'
+LOG_FORMAT = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+
+
+def get_stream_focus(stream: str) -> str:
+    """Get the focus areas for a stream as a formatted string."""
+    areas = FOCUS_AREAS.get(stream, [])
+    return ", ".join(areas)
+
+
+def get_stream_style(stream: str) -> dict:
+    """Get the style rules for a stream."""
+    return STYLE_RULES.get(stream, {})
+
+
+def get_boundary_rules() -> str:
+    """Get workplace boundary rules as a formatted string for prompts."""
+    rules = []
+    rules.append("NEVER MENTION:")
+    for item in CONTENT_BOUNDARIES['never_mention']:
+        rules.append(f"  - {item}")
+    rules.append("\nACCEPTABLE:")
+    for item in CONTENT_BOUNDARIES['acceptable']:
+        rules.append(f"  - {item}")
+    return "\n".join(rules)
