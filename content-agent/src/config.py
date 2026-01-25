@@ -143,21 +143,92 @@ PLATFORM_CONFIG = {
         'optimal_times': ['Tue 8am', 'Wed 12pm', 'Thu 5pm'],
         'hashtag_count': '3-5',
         'formats': ['long-form', 'carousel', 'document', 'poll'],
-        'engagement_mechanics': ['question_end', 'tag_companies', 'line_breaks']
+        'engagement_mechanics': ['question_end', 'tag_companies', 'line_breaks'],
+        'purpose': 'Establish CISO expertise, build professional network, attract business opportunities',
+        'audience': 'CISOs, security professionals, enterprise decision-makers, recruiters',
+        'tone': 'Professional expert, authoritative but accessible',
+        'structure': 'Hook -> Analysis -> Framework -> CTA',
+        'content_mix': '60% educational, 30% thought leadership, 10% engagement',
+        'posting_frequency': '3-5 times per week',
+        'examples': [
+            'I analyzed 100 security incidents. Here\'s what enterprises get wrong...',
+            'The 5-layer Assume Breach framework I use with Fortune 500 clients...',
+            'Everyone talks about zero trust. Here\'s what actually works in production...'
+        ],
+        'never': [
+            'Casual memes or jokes',
+            'Personal family stories (unless tied to professional lesson)',
+            'Short, tweet-like posts',
+            'Overly promotional content',
+            'Multiple posts per day'
+        ]
     },
     'twitter': {
         'optimal_length': '200-280 chars (single) or 8-12 tweet thread',
         'optimal_times': ['Wed 9am', 'Thu 1pm', 'Fri 6pm'],
         'hashtag_count': '1-2',
         'formats': ['thread', 'single', 'quote_tweet'],
-        'engagement_mechanics': ['polls', 'numbered_lists', 'debate_prompt']
+        'engagement_mechanics': ['polls', 'numbered_lists', 'debate_prompt'],
+        'purpose': 'Fast reactions, hot takes, engage in industry conversations, viral reach',
+        'audience': 'Security practitioners, tech early adopters, industry influencers, journalists',
+        'tone': 'Punchy, opinionated, quotable',
+        'structure': 'Hot take -> Supporting points -> Conclusion',
+        'content_mix': '40% hot takes/commentary, 30% threads, 20% retweets with commentary, 10% tips',
+        'posting_frequency': '1-3 times daily during news cycles',
+        'examples': [
+            'That AI vulnerability everyone\'s panicking about? Here\'s what actually matters: [thread]',
+            'Unpopular opinion: Pentesting is mostly security theater. Here\'s why...',
+            'Breaking: [Company] breach. As a CISO, here\'s my immediate analysis...'
+        ],
+        'never': [
+            'Long paragraphs (use threads instead)',
+            'Corporate-speak or jargon-heavy content',
+            'Overly diplomatic takes (Twitter rewards bold opinions)',
+            'Multiple hashtags (looks desperate)'
+        ]
     },
     'facebook': {
         'optimal_length': '200-500 words',
         'optimal_times': ['Wed 2pm', 'Fri 1pm', 'Sat 12pm'],
         'hashtag_count': '0-2',
         'formats': ['story', 'photo_caption', 'discussion'],
-        'engagement_mechanics': ['invite_stories', 'create_debate']
+        'engagement_mechanics': ['invite_stories', 'create_debate'],
+        'purpose': 'Humanization, cultural content, build community through stories',
+        'audience': 'Friends, family, immigrant community, local connections',
+        'tone': 'Conversational, vulnerable, storytelling',
+        'structure': 'Personal anecdote -> Observation -> Universal lesson',
+        'content_mix': '50% cultural/personal, 30% family/parenting, 20% security through life lessons',
+        'posting_frequency': '2-4 times per week',
+        'examples': [
+            'My daughter asked why we need backup water on our Golan Heights trip...',
+            'Russian-Israeli immigrant truth: I still think in rubles when stressed...',
+            'Teaching security concepts to 4th graders changed how I explain things to executives...'
+        ],
+        'never': [
+            'Heavy technical content',
+            'Corporate professional posts (save for LinkedIn)',
+            'Dry analysis without personal story',
+            'Political rants or divisive content'
+        ]
+    }
+}
+
+# Platform Differentiation Rules - CRITICAL
+PLATFORM_DIFFERENTIATION = {
+    'core_principle': 'Each platform gets COMPLETELY DIFFERENT content, not reformatted versions',
+    'rules': [
+        'DO repurpose topics across platforms with native adaptations',
+        'DO maintain consistent expertise areas',
+        'DO adjust formality level per platform',
+        'DON\'T copy-paste the same post',
+        'DON\'T use identical hooks across platforms',
+        'DON\'T ignore platform-specific features'
+    ],
+    'example_topic': 'New critical AI vulnerability disclosed',
+    'example_adaptations': {
+        'linkedin': 'Long-form framework post with technical breakdown, mitigation steps, and engagement question',
+        'twitter': 'Hot take thread: "Everyone\'s panicking. Here\'s what CISOs need to know: [thread]"',
+        'facebook': 'Personal story: "My daughter asked why I was working Saturday morning..."'
     }
 }
 

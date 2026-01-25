@@ -149,6 +149,60 @@ def generate_content(stream: str = None, topic: str = None, platform: str = 'lin
     print(f"Saved to: {result.get('filepath', 'N/A')}")
 
 
+def generate_cross_platform(topic: str, stream: str = 'professional'):
+    """Generate completely different native content for each platform."""
+    from src.knowledge_base import KnowledgeBase
+    from src.content_router import ContentRouter
+    from src.content_generator import ContentGenerator
+
+    kb = KnowledgeBase(os.path.join(DATA_DIR, 'chroma_db'))
+    router = ContentRouter(os.path.join(DATA_DIR, 'agent.db'))
+    generator = ContentGenerator(kb, router)
+
+    print(f"\nGenerating PLATFORM-NATIVE content for: {topic}")
+    print("Each platform gets completely different content (not reformatted versions)")
+    print("=" * 70)
+
+    result = generator.generate_cross_platform_set(
+        topic=topic,
+        stream=stream,
+        platforms=['linkedin', 'twitter', 'facebook']
+    )
+
+    # Show differentiation plan
+    plan = result.get('differentiation_plan', {})
+    if plan:
+        print("\nDIFFERENTIATION STRATEGY:")
+        print("-" * 40)
+        if plan.get('linkedin_angle'):
+            print(f"LinkedIn: {plan['linkedin_angle']}")
+        if plan.get('twitter_angle'):
+            print(f"Twitter:  {plan['twitter_angle']}")
+        if plan.get('facebook_angle'):
+            print(f"Facebook: {plan['facebook_angle']}")
+
+    # Show each platform's content
+    for platform, data in result.get('platforms', {}).items():
+        print(f"\n{'=' * 70}")
+        icon = {'linkedin': '💼', 'twitter': '🐦', 'facebook': '👥'}.get(platform, '📝')
+        print(f"{icon} {platform.upper()} - {data.get('platform_config', {}).get('purpose', '')}")
+        print(f"Angle: {data.get('angle', 'N/A')}")
+        print("-" * 70)
+        print(data.get('content', '[No content generated]'))
+
+    # Save each as draft
+    for platform, data in result.get('platforms', {}).items():
+        draft = generator.save_draft(
+            content=data.get('content', ''),
+            stream=stream,
+            platform=platform,
+            topic=topic,
+            metadata={'cross_platform_set': True, 'angle': data.get('angle')},
+            db_path=os.path.join(DATA_DIR, 'agent.db')
+        )
+        print(f"\n{platform.capitalize()} saved to: {draft.get('filepath', 'N/A')}")
+
+
 def analyze_viral(topic: str, platform: str = 'linkedin'):
     """Find and analyze viral posts."""
     from src.knowledge_base import KnowledgeBase
@@ -363,6 +417,7 @@ Examples:
   %(prog)s research --stream professional  Research specific stream
   %(prog)s generate                 Generate balanced content
   %(prog)s generate --stream professional --topic "Zero Trust"
+  %(prog)s cross-platform --topic "AI Security Threats"  Generate native content for all platforms
   %(prog)s balance                  Show content stream balance
   %(prog)s sources                  Show discovered sources
   %(prog)s breaking-news            Check for breaking security news
@@ -394,6 +449,14 @@ Examples:
     generate_parser.add_argument('--topic', help='Specific topic')
     generate_parser.add_argument('--platform', default='linkedin',
                                 choices=['linkedin', 'twitter', 'facebook'])
+
+    # Cross-platform generation
+    xplat_parser = subparsers.add_parser('cross-platform',
+                                         help='Generate unique native content for all platforms')
+    xplat_parser.add_argument('--topic', required=True,
+                              help='Topic to adapt for each platform')
+    xplat_parser.add_argument('--stream', default='professional',
+                              choices=['professional', 'cultural', 'educational'])
 
     # Viral analysis
     analyze_parser = subparsers.add_parser('analyze-viral', help='Analyze viral posts')
@@ -433,6 +496,8 @@ Examples:
         run_research(args.stream)
     elif args.command == 'generate':
         generate_content(args.stream, args.topic, args.platform)
+    elif args.command == 'cross-platform':
+        generate_cross_platform(args.topic, args.stream)
     elif args.command == 'analyze-viral':
         analyze_viral(args.topic, args.platform)
     elif args.command == 'balance':

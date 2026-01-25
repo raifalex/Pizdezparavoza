@@ -19,6 +19,7 @@ from .config import (
     CONTENT_BOUNDARIES,
     STYLE_RULES,
     PLATFORM_CONFIG,
+    PLATFORM_DIFFERENTIATION,
     PERSONA,
     OUTPUT_DIR,
     RATE_LIMITS,
@@ -167,7 +168,12 @@ class ContentGenerator:
         platform: str = 'linkedin'
     ) -> str:
         """
-        Generate content for a specific topic, stream, and platform.
+        Generate PLATFORM-NATIVE content for a specific topic, stream, and platform.
+
+        CRITICAL: Each platform gets completely different content - not reformatted versions.
+        - LinkedIn: Professional framework posts with technical depth
+        - Twitter: Punchy hot takes and threaded breakdowns
+        - Facebook: Personal stories with universal lessons
 
         Args:
             topic: Content topic
@@ -175,14 +181,38 @@ class ContentGenerator:
             platform: Target platform
 
         Returns:
-            Generated post content
+            Generated platform-native post content
         """
         self.rate_limiter.wait()
 
         context = self.build_context(topic, stream)
         platform_config = PLATFORM_CONFIG.get(platform, {})
 
-        prompt = f"""You are generating a {platform} post for Alex Raif's {stream} content stream.
+        # Build platform-specific requirements
+        platform_purpose = platform_config.get('purpose', 'Engage audience')
+        platform_audience = platform_config.get('audience', 'General')
+        platform_tone = platform_config.get('tone', 'Professional')
+        platform_structure = platform_config.get('structure', 'Hook -> Content -> CTA')
+        platform_examples = platform_config.get('examples', [])
+        platform_never = platform_config.get('never', [])
+
+        # Build example posts section
+        examples_section = ""
+        if platform_examples:
+            examples_section = "\nEXAMPLES OF IDEAL POSTS FOR THIS PLATFORM:\n"
+            for ex in platform_examples:
+                examples_section += f"- \"{ex}\"\n"
+
+        # Build "never do" section
+        never_section = ""
+        if platform_never:
+            never_section = "\nNEVER DO ON THIS PLATFORM:\n"
+            for nv in platform_never:
+                never_section += f"- {nv}\n"
+
+        prompt = f"""You are generating a {platform.upper()}-NATIVE post for Alex Raif's {stream} content stream.
+
+CRITICAL: This must be NATIVE content for {platform.upper()} - NOT a reformatted version of content that could work on other platforms.
 
 {WORKPLACE_BOUNDARY_PROMPT}
 
@@ -195,32 +225,40 @@ ALEX RAIF PROFILE:
 - Direct, no-BS communication style
 - No emojis in professional content
 
+PLATFORM: {platform.upper()}
+PURPOSE: {platform_purpose}
+AUDIENCE: {platform_audience}
+TONE: {platform_tone}
+STRUCTURE: {platform_structure}
+
+PLATFORM SPECIFICATIONS:
+- Optimal length: {platform_config.get('optimal_length', '150-300 words')}
+- Formats: {platform_config.get('formats', ['post'])}
+- Hashtag count: {platform_config.get('hashtag_count', '3-5')}
+- Content mix: {platform_config.get('content_mix', 'Varies')}
+{examples_section}
+{never_section}
+
 CONTEXT:
 {context}
 
 TOPIC: {topic}
 
-PLATFORM SPECIFICATIONS ({platform}):
-- Optimal length: {platform_config.get('optimal_length', '150-300 words')}
-- Formats: {platform_config.get('formats', ['post'])}
-- Hashtag count: {platform_config.get('hashtag_count', '3-5')}
-
-GENERATION REQUIREMENTS:
-1. Open with a strong hook (question, bold statement, or insight)
-2. Provide genuine value (not just opinion)
-3. Use Alex's authentic voice
-4. End with engagement prompt or call to action
+PLATFORM-NATIVE GENERATION REQUIREMENTS:
+1. This content MUST feel native to {platform.upper()} - it should not work well if copy-pasted to other platforms
+2. Match the tone, structure, and format expectations of {platform.upper()} users
+3. Use Alex's authentic voice adapted for this platform's audience
+4. {platform_structure}
 5. NO corporate jargon or buzzwords
-6. NO emojis unless specifically cultural stream
-7. INDEPENDENT EXPERT framing only
+6. INDEPENDENT EXPERT framing only
 
-Generate the post now. Return ONLY the post text with hashtags at the end.
+Generate the {platform.upper()}-native post now. Return ONLY the post text with hashtags at the end.
 Do not include any preamble, explanation, or meta-commentary."""
 
         try:
             response = self.client.messages.create(
                 model="claude-sonnet-4-20250514",
-                max_tokens=1000,
+                max_tokens=1500,
                 messages=[{"role": "user", "content": prompt}]
             )
 
@@ -232,7 +270,7 @@ Do not include any preamble, explanation, or meta-commentary."""
             # Format for platform
             content = format_for_platform(content, platform)
 
-            logger.info(f"Generated {platform} post for '{topic}' ({stream})")
+            logger.info(f"Generated {platform}-NATIVE post for '{topic}' ({stream})")
             return content
 
         except Exception as e:
@@ -584,13 +622,210 @@ Return ONLY the post text with hashtags."""
             'generated_at': format_timestamp()
         }
 
+    def generate_cross_platform_set(
+        self,
+        topic: str,
+        stream: str,
+        platforms: Optional[List[str]] = None
+    ) -> Dict[str, Any]:
+        """
+        Generate COMPLETELY DIFFERENT native content for each platform from one topic.
+
+        CRITICAL: This does NOT create reformatted versions. Each platform gets unique
+        content that leverages platform-specific features and audience expectations.
+
+        Example for topic "New critical AI vulnerability disclosed":
+        - LinkedIn: Long-form framework post with technical breakdown, mitigation steps
+        - Twitter: Hot take thread "Everyone's panicking. Here's what CISOs need to know:"
+        - Facebook: Personal story "My daughter asked why I was working Saturday morning..."
+
+        Args:
+            topic: Core topic to adapt
+            stream: Content stream
+            platforms: List of platforms (defaults to all three)
+
+        Returns:
+            Dict with platform-native content and differentiation metadata
+        """
+        if platforms is None:
+            platforms = ['linkedin', 'twitter', 'facebook']
+
+        self.rate_limiter.wait()
+
+        # First, get platform differentiation guidance from AI
+        differentiation_prompt = f"""You are planning COMPLETELY DIFFERENT content for the same topic across multiple platforms.
+
+TOPIC: {topic}
+STREAM: {stream}
+
+CRITICAL RULE: {PLATFORM_DIFFERENTIATION['core_principle']}
+
+PLATFORM ROLES:
+- LINKEDIN: {PLATFORM_CONFIG['linkedin']['purpose']}
+  Audience: {PLATFORM_CONFIG['linkedin']['audience']}
+  Tone: {PLATFORM_CONFIG['linkedin']['tone']}
+
+- TWITTER: {PLATFORM_CONFIG['twitter']['purpose']}
+  Audience: {PLATFORM_CONFIG['twitter']['audience']}
+  Tone: {PLATFORM_CONFIG['twitter']['tone']}
+
+- FACEBOOK: {PLATFORM_CONFIG['facebook']['purpose']}
+  Audience: {PLATFORM_CONFIG['facebook']['audience']}
+  Tone: {PLATFORM_CONFIG['facebook']['tone']}
+
+For each platform, plan a COMPLETELY DIFFERENT angle/approach to this topic.
+The content must NOT be reformatted versions of each other.
+
+Return JSON:
+{{
+    "linkedin_angle": "brief description of unique angle for LinkedIn",
+    "twitter_angle": "brief description of unique angle for Twitter",
+    "facebook_angle": "brief description of unique angle for Facebook",
+    "differentiation_check": "explanation of how these are truly different, not reformatted"
+}}"""
+
+        try:
+            # Get differentiation plan
+            plan_response = self.client.messages.create(
+                model="claude-sonnet-4-20250514",
+                max_tokens=500,
+                messages=[{"role": "user", "content": differentiation_prompt}]
+            )
+
+            plan_text = plan_response.content[0].text.strip()
+            match = re.search(r'\{.*\}', plan_text, re.DOTALL)
+            differentiation_plan = json.loads(match.group()) if match else {}
+
+        except Exception as e:
+            logger.warning(f"Could not generate differentiation plan: {e}")
+            differentiation_plan = {}
+
+        # Generate content for each platform with specific angle guidance
+        result = {
+            'topic': topic,
+            'stream': stream,
+            'generated_at': format_timestamp(),
+            'differentiation_plan': differentiation_plan,
+            'platforms': {}
+        }
+
+        for platform in platforms:
+            angle_key = f"{platform}_angle"
+            platform_angle = differentiation_plan.get(angle_key, '')
+
+            # Generate with angle guidance
+            content = self._generate_with_angle(topic, stream, platform, platform_angle)
+            result['platforms'][platform] = {
+                'content': content,
+                'angle': platform_angle,
+                'platform_config': {
+                    'purpose': PLATFORM_CONFIG.get(platform, {}).get('purpose', ''),
+                    'tone': PLATFORM_CONFIG.get(platform, {}).get('tone', ''),
+                    'optimal_length': PLATFORM_CONFIG.get(platform, {}).get('optimal_length', '')
+                }
+            }
+
+        logger.info(f"Generated cross-platform set for '{topic}' with unique angles for each platform")
+        return result
+
+    def _generate_with_angle(
+        self,
+        topic: str,
+        stream: str,
+        platform: str,
+        angle: str
+    ) -> str:
+        """
+        Generate platform-native content with a specific angle/approach.
+
+        Args:
+            topic: Content topic
+            stream: Content stream
+            platform: Target platform
+            angle: Specific angle to take for this platform
+
+        Returns:
+            Generated content
+        """
+        platform_config = PLATFORM_CONFIG.get(platform, {})
+        context = self.build_context(topic, stream)
+
+        # Build platform-specific requirements
+        examples_section = ""
+        if platform_config.get('examples'):
+            examples_section = "\nEXAMPLES OF IDEAL POSTS:\n"
+            for ex in platform_config['examples']:
+                examples_section += f"- \"{ex}\"\n"
+
+        never_section = ""
+        if platform_config.get('never'):
+            never_section = "\nNEVER DO:\n"
+            for nv in platform_config['never']:
+                never_section += f"- {nv}\n"
+
+        angle_guidance = ""
+        if angle:
+            angle_guidance = f"\nSPECIFIC ANGLE FOR THIS POST:\n{angle}\n"
+
+        prompt = f"""Generate a {platform.upper()}-NATIVE post for Alex Raif.
+
+{WORKPLACE_BOUNDARY_PROMPT}
+
+ALEX RAIF PROFILE:
+- CISO based in Netanya, Israel
+- Russian-Israeli immigrant
+- "Assume Breach" philosophy advocate
+- Direct, no-BS communication style
+
+PLATFORM: {platform.upper()}
+PURPOSE: {platform_config.get('purpose', 'Engage audience')}
+AUDIENCE: {platform_config.get('audience', 'General')}
+TONE: {platform_config.get('tone', 'Professional')}
+STRUCTURE: {platform_config.get('structure', 'Hook -> Content -> CTA')}
+OPTIMAL LENGTH: {platform_config.get('optimal_length', 'Varies')}
+HASHTAGS: {platform_config.get('hashtag_count', '3-5')}
+{examples_section}
+{never_section}
+{angle_guidance}
+
+TOPIC: {topic}
+STREAM: {stream}
+
+CONTEXT:
+{context}
+
+CRITICAL: Generate content that is NATIVE to {platform.upper()}.
+This should NOT work well if copy-pasted to other platforms.
+
+Return ONLY the post text with hashtags. No preamble or meta-commentary."""
+
+        try:
+            response = self.client.messages.create(
+                model="claude-sonnet-4-20250514",
+                max_tokens=1500,
+                messages=[{"role": "user", "content": prompt}]
+            )
+
+            content = response.content[0].text.strip()
+            content = self._validate_boundaries(content)
+            content = format_for_platform(content, platform)
+
+            return content
+
+        except Exception as e:
+            logger.error(f"Error generating {platform} content with angle: {e}")
+            return self.generate_post(topic, stream, platform)
+
     def generate_multi_platform_content(
         self,
         topic: str,
         stream: str
     ) -> Dict[str, str]:
         """
-        Generate optimized content for all platforms from one topic.
+        DEPRECATED: Use generate_cross_platform_set instead.
+
+        Generate content for all platforms from one topic.
+        This is a simplified wrapper around generate_cross_platform_set.
 
         Args:
             topic: Content topic
@@ -599,10 +834,13 @@ Return ONLY the post text with hashtags."""
         Returns:
             Dict mapping platforms to content
         """
+        logger.warning("generate_multi_platform_content is deprecated. Use generate_cross_platform_set instead.")
+
+        result = self.generate_cross_platform_set(topic, stream)
+
+        # Extract just the content for backward compatibility
         content = {}
+        for platform, data in result.get('platforms', {}).items():
+            content[platform] = data.get('content', '')
 
-        for platform in ['linkedin', 'twitter', 'facebook']:
-            content[platform] = self.generate_post(topic, stream, platform)
-
-        logger.info(f"Generated multi-platform content for '{topic}'")
         return content
