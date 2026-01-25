@@ -4,7 +4,8 @@
 anthropic==0.18.1
 
 # Vector Database
-chromadb==0.4.22
+pinecone>=5.0.0
+sentence-transformers>=2.2.0
 
 # Web Requests & Parsing
 requests==2.31.0

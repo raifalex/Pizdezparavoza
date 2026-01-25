@@ -13,6 +13,12 @@ load_dotenv()
 # API Keys
 ANTHROPIC_API_KEY = os.getenv('ANTHROPIC_API_KEY')
 SERPER_API_KEY = os.getenv('SERPER_API_KEY', None)  # Optional
+PINECONE_API_KEY = os.getenv('PINECONE_API_KEY')
+
+# Pinecone Configuration
+PINECONE_INDEX_NAME = 'alex-thought-leader'
+PINECONE_ENVIRONMENT = 'us-east-1'  # Serverless region
+PINECONE_DIMENSION = 1536  # OpenAI ada-002 compatible, works with most embeddings
 
 # Paths
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

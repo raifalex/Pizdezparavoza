@@ -1,19 +1,26 @@
 """
 Knowledge Base for the Autonomous Thought Leadership Engine.
 
-Uses ChromaDB for vector storage with multiple collections for different
+Uses Pinecone for vector storage with namespaces for different
 content types, styles, and sources.
 """
 
 import os
 import json
 import random
+import hashlib
 from datetime import datetime
 from typing import Optional, List, Dict, Any
 
-import chromadb
+from pinecone import Pinecone, ServerlessSpec
 
-from .config import STYLE_RULES, FOCUS_AREAS
+from .config import (
+    STYLE_RULES,
+    FOCUS_AREAS,
+    PINECONE_API_KEY,
+    PINECONE_INDEX_NAME,
+    PINECONE_DIMENSION
+)
 from .utils import (
     setup_logging,
     chunk_text,
@@ -24,12 +31,20 @@ from .utils import (
 
 logger = setup_logging(__name__)
 
+# Try to import sentence-transformers for embeddings
+try:
+    from sentence_transformers import SentenceTransformer
+    HAS_SENTENCE_TRANSFORMERS = True
+except ImportError:
+    HAS_SENTENCE_TRANSFORMERS = False
+    logger.warning("sentence-transformers not available, using fallback embeddings")
+
 
 class KnowledgeBase:
     """
-    Multi-collection vector database for content knowledge management.
+    Multi-namespace vector database for content knowledge management using Pinecone.
 
-    Collections:
+    Namespaces (equivalent to collections):
     - my_professional: Alex's CISO posts, technical articles
     - my_cultural: Personal stories, immigrant experiences
     - my_educational: Teaching content, career advice
@@ -43,7 +58,7 @@ class KnowledgeBase:
     - engagement_patterns: What drives comments/shares
     """
 
-    COLLECTIONS = [
+    NAMESPACES = [
         'my_professional',
         'my_cultural',
         'my_educational',
@@ -57,63 +72,127 @@ class KnowledgeBase:
         'engagement_patterns'
     ]
 
-    def __init__(self, persist_directory: str):
+    def __init__(self, persist_directory: str = None):
         """
-        Initialize the knowledge base with ChromaDB.
+        Initialize the knowledge base with Pinecone.
 
         Args:
-            persist_directory: Path to store the ChromaDB data
+            persist_directory: Ignored for Pinecone (kept for compatibility)
         """
-        self.persist_directory = persist_directory
-        os.makedirs(persist_directory, exist_ok=True)
+        self.persist_directory = persist_directory  # Kept for compatibility
 
-        # Initialize ChromaDB client with persistence (new API)
-        self.client = chromadb.PersistentClient(path=persist_directory)
+        # Initialize Pinecone
+        self.pc = Pinecone(api_key=PINECONE_API_KEY)
 
-        # Initialize all collections
-        self.collections = {}
-        for collection_name in self.COLLECTIONS:
-            self.collections[collection_name] = self.client.get_or_create_collection(
-                name=collection_name,
-                metadata={"hnsw:space": "cosine"}
-            )
+        # Create or connect to index
+        self._ensure_index()
+        self.index = self.pc.Index(PINECONE_INDEX_NAME)
 
-        logger.info(f"Knowledge base initialized at {persist_directory}")
+        # Initialize embedding model
+        if HAS_SENTENCE_TRANSFORMERS:
+            self.embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
+            self.dimension = 384  # MiniLM dimension
+        else:
+            self.embedding_model = None
+            self.dimension = PINECONE_DIMENSION
+
+        logger.info(f"Knowledge base initialized with Pinecone index: {PINECONE_INDEX_NAME}")
         self._initialize_style_guides()
 
-    def _initialize_style_guides(self):
-        """Initialize style guide collection if empty."""
-        style_collection = self.collections['writing_style']
-        if style_collection.count() == 0:
-            logger.info("Initializing style guides...")
-            for stream, rules in STYLE_RULES.items():
-                doc_id = f"style_{stream}"
-                style_text = json.dumps(rules, indent=2)
-                style_collection.add(
-                    ids=[doc_id],
-                    documents=[style_text],
-                    metadatas=[{
-                        "stream": stream,
-                        "type": "style_guide",
-                        "date": format_timestamp()
-                    }]
-                )
-            logger.info("Style guides initialized")
+    def _ensure_index(self):
+        """Create Pinecone index if it doesn't exist."""
+        existing_indexes = [idx.name for idx in self.pc.list_indexes()]
 
-    def _get_collection_for_content(
+        if PINECONE_INDEX_NAME not in existing_indexes:
+            logger.info(f"Creating Pinecone index: {PINECONE_INDEX_NAME}")
+            self.pc.create_index(
+                name=PINECONE_INDEX_NAME,
+                dimension=384,  # MiniLM-L6-v2 dimension
+                metric='cosine',
+                spec=ServerlessSpec(
+                    cloud='aws',
+                    region='us-east-1'
+                )
+            )
+            logger.info(f"Index {PINECONE_INDEX_NAME} created")
+        else:
+            logger.info(f"Using existing index: {PINECONE_INDEX_NAME}")
+
+    def _get_embedding(self, text: str) -> List[float]:
+        """
+        Generate embedding vector for text.
+
+        Args:
+            text: Text to embed
+
+        Returns:
+            List of floats representing the embedding
+        """
+        if self.embedding_model:
+            embedding = self.embedding_model.encode(text)
+            return embedding.tolist()
+        else:
+            # Fallback: simple hash-based pseudo-embedding (not recommended for production)
+            hash_obj = hashlib.sha256(text.encode())
+            hash_bytes = hash_obj.digest()
+            # Convert to list of floats between -1 and 1
+            embedding = []
+            for i in range(0, min(len(hash_bytes), self.dimension), 1):
+                val = (hash_bytes[i % len(hash_bytes)] / 127.5) - 1.0
+                embedding.append(val)
+            # Pad if needed
+            while len(embedding) < self.dimension:
+                embedding.append(0.0)
+            return embedding[:self.dimension]
+
+    def _initialize_style_guides(self):
+        """Initialize style guide namespace if empty."""
+        try:
+            # Check if style guides exist
+            test_result = self.index.query(
+                vector=self._get_embedding("style guide"),
+                namespace='writing_style',
+                top_k=1
+            )
+
+            if not test_result.matches:
+                logger.info("Initializing style guides...")
+                vectors = []
+                for stream, rules in STYLE_RULES.items():
+                    doc_id = f"style_{stream}"
+                    style_text = json.dumps(rules, indent=2)
+                    vectors.append({
+                        'id': doc_id,
+                        'values': self._get_embedding(style_text),
+                        'metadata': {
+                            'stream': stream,
+                            'type': 'style_guide',
+                            'date': format_timestamp(),
+                            'content': style_text[:1000]  # Pinecone metadata limit
+                        }
+                    })
+
+                if vectors:
+                    self.index.upsert(vectors=vectors, namespace='writing_style')
+                logger.info("Style guides initialized")
+
+        except Exception as e:
+            logger.warning(f"Could not initialize style guides: {e}")
+
+    def _get_namespace_for_content(
         self,
         stream: str,
         source_type: str = 'original'
     ) -> str:
         """
-        Get the appropriate collection name for content.
+        Get the appropriate namespace for content.
 
         Args:
             stream: Content stream (professional, cultural, educational)
             source_type: Either 'original' (my content) or 'discovered'
 
         Returns:
-            Collection name string
+            Namespace string
         """
         if source_type == 'original':
             return f"my_{stream}"
@@ -137,10 +216,7 @@ class KnowledgeBase:
         Returns:
             Dict with counts of loaded documents
         """
-        collection_name = f"my_{stream}"
-        collection = self.collections.get(collection_name)
-        if not collection:
-            raise ValueError(f"Unknown stream: {stream}")
+        namespace = f"my_{stream}"
 
         if not os.path.exists(directory_path):
             logger.warning(f"Directory not found: {directory_path}")
@@ -148,6 +224,7 @@ class KnowledgeBase:
 
         loaded = 0
         skipped = 0
+        vectors = []
 
         for filename in os.listdir(directory_path):
             filepath = os.path.join(directory_path, filename)
@@ -172,7 +249,6 @@ class KnowledgeBase:
                     with open(filepath, 'r', encoding='utf-8') as f:
                         data = json.load(f)
                         content = data.get('content', data.get('text', ''))
-                        # Extract metadata from JSON
                         if 'platform' in data:
                             metadata['platform'] = data['platform']
                         if 'date' in data:
@@ -182,7 +258,6 @@ class KnowledgeBase:
 
                 if content:
                     content = clean_text(content)
-                    # Chunk long content
                     chunks = chunk_text(content)
 
                     for i, chunk in enumerate(chunks):
@@ -190,22 +265,31 @@ class KnowledgeBase:
                         chunk_metadata = metadata.copy()
                         chunk_metadata['chunk_index'] = i
                         chunk_metadata['total_chunks'] = len(chunks)
-                        chunk_metadata['full_content'] = content[:2000]  # Store truncated full content
+                        chunk_metadata['content'] = chunk[:1000]  # Store truncated content
 
-                        collection.add(
-                            ids=[doc_id],
-                            documents=[chunk],
-                            metadatas=[chunk_metadata]
-                        )
+                        vectors.append({
+                            'id': doc_id,
+                            'values': self._get_embedding(chunk),
+                            'metadata': chunk_metadata
+                        })
 
                     loaded += 1
                     logger.debug(f"Loaded {filename} ({len(chunks)} chunks)")
+
+                    # Batch upsert every 100 vectors
+                    if len(vectors) >= 100:
+                        self.index.upsert(vectors=vectors, namespace=namespace)
+                        vectors = []
 
             except Exception as e:
                 logger.error(f"Error loading {filename}: {e}")
                 skipped += 1
 
-        logger.info(f"Loaded {loaded} documents to {collection_name}, skipped {skipped}")
+        # Upsert remaining vectors
+        if vectors:
+            self.index.upsert(vectors=vectors, namespace=namespace)
+
+        logger.info(f"Loaded {loaded} documents to {namespace}, skipped {skipped}")
         return {"loaded": loaded, "skipped": skipped}
 
     def add_discovery(
@@ -225,11 +309,7 @@ class KnowledgeBase:
         Returns:
             The generated document ID
         """
-        collection_name = f"discovered_{stream}"
-        collection = self.collections.get(collection_name)
-        if not collection:
-            raise ValueError(f"Unknown stream: {stream}")
-
+        namespace = f"discovered_{stream}"
         content = clean_text(content)
         doc_id = generate_content_id(content, stream)
 
@@ -243,27 +323,35 @@ class KnowledgeBase:
             "engagement_score": 0,
             "relevance_score": 0,
             "source_url": "",
-            "source_domain": ""
+            "source_domain": "",
+            "content": content[:1000]  # Truncate for metadata limit
         }
         if metadata:
-            doc_metadata.update(metadata)
+            for k, v in metadata.items():
+                if isinstance(v, str):
+                    doc_metadata[k] = v[:500]  # Limit string length
+                elif isinstance(v, (int, float)):
+                    doc_metadata[k] = v
 
         # Chunk if needed
         chunks = chunk_text(content)
+        vectors = []
 
         for i, chunk in enumerate(chunks):
             chunk_id = f"{doc_id}_{i}" if i > 0 else doc_id
             chunk_metadata = doc_metadata.copy()
             chunk_metadata['chunk_index'] = i
             chunk_metadata['total_chunks'] = len(chunks)
+            chunk_metadata['content'] = chunk[:1000]
 
-            collection.add(
-                ids=[chunk_id],
-                documents=[chunk],
-                metadatas=[chunk_metadata]
-            )
+            vectors.append({
+                'id': chunk_id,
+                'values': self._get_embedding(chunk),
+                'metadata': chunk_metadata
+            })
 
-        logger.debug(f"Added discovery to {collection_name}: {doc_id}")
+        self.index.upsert(vectors=vectors, namespace=namespace)
+        logger.debug(f"Added discovery to {namespace}: {doc_id}")
         return doc_id
 
     def query_similar(
@@ -285,38 +373,33 @@ class KnowledgeBase:
         Returns:
             List of result dicts with content and metadata
         """
-        if source_type:
-            collection_name = self._get_collection_for_content(stream, source_type)
-            collections_to_search = [self.collections.get(collection_name)]
-        else:
-            # Search both original and discovered
-            collections_to_search = [
-                self.collections.get(f"my_{stream}"),
-                self.collections.get(f"discovered_{stream}")
-            ]
-
+        query_embedding = self._get_embedding(query)
         results = []
-        for collection in collections_to_search:
-            if not collection:
-                continue
 
+        if source_type:
+            namespaces_to_search = [self._get_namespace_for_content(stream, source_type)]
+        else:
+            namespaces_to_search = [f"my_{stream}", f"discovered_{stream}"]
+
+        for namespace in namespaces_to_search:
             try:
-                query_result = collection.query(
-                    query_texts=[query],
-                    n_results=top_k
+                query_result = self.index.query(
+                    vector=query_embedding,
+                    namespace=namespace,
+                    top_k=top_k,
+                    include_metadata=True
                 )
 
-                if query_result['documents'] and query_result['documents'][0]:
-                    for i, doc in enumerate(query_result['documents'][0]):
-                        result = {
-                            'content': doc,
-                            'metadata': query_result['metadatas'][0][i] if query_result['metadatas'] else {},
-                            'distance': query_result['distances'][0][i] if query_result['distances'] else 0
-                        }
-                        results.append(result)
+                for match in query_result.matches:
+                    result = {
+                        'content': match.metadata.get('content', ''),
+                        'metadata': match.metadata,
+                        'distance': 1 - match.score  # Convert similarity to distance
+                    }
+                    results.append(result)
 
             except Exception as e:
-                logger.error(f"Query error in {collection.name}: {e}")
+                logger.error(f"Query error in namespace {namespace}: {e}")
 
         # Sort by distance (lower is better) and return top_k
         results.sort(key=lambda x: x.get('distance', 999))
@@ -333,25 +416,23 @@ class KnowledgeBase:
         Returns:
             List of content examples with metadata
         """
-        collection = self.collections.get(f"my_{stream}")
-        if not collection or collection.count() == 0:
-            return []
+        namespace = f"my_{stream}"
 
-        # Get all items (limited for efficiency)
         try:
-            all_items = collection.get(limit=100)
-            if not all_items['documents']:
-                return []
-
-            indices = list(range(len(all_items['documents'])))
-            random.shuffle(indices)
-            selected = indices[:n]
+            # Query with a random vector to get diverse results
+            random_embedding = [random.uniform(-1, 1) for _ in range(384)]
+            query_result = self.index.query(
+                vector=random_embedding,
+                namespace=namespace,
+                top_k=n * 2,  # Get more to allow for variety
+                include_metadata=True
+            )
 
             results = []
-            for i in selected:
+            for match in query_result.matches[:n]:
                 results.append({
-                    'content': all_items['documents'][i],
-                    'metadata': all_items['metadatas'][i] if all_items['metadatas'] else {}
+                    'content': match.metadata.get('content', ''),
+                    'metadata': match.metadata
                 })
 
             return results
@@ -370,15 +451,21 @@ class KnowledgeBase:
         Returns:
             Style guide dict
         """
-        # First try to get from collection
-        collection = self.collections.get('writing_style')
-        if collection:
-            try:
-                result = collection.get(ids=[f"style_{stream}"])
-                if result['documents'] and result['documents'][0]:
-                    return json.loads(result['documents'][0])
-            except Exception:
-                pass
+        try:
+            query_result = self.index.query(
+                vector=self._get_embedding(f"style guide for {stream}"),
+                namespace='writing_style',
+                top_k=1,
+                include_metadata=True,
+                filter={"stream": stream}
+            )
+
+            if query_result.matches:
+                content = query_result.matches[0].metadata.get('content', '{}')
+                return json.loads(content)
+
+        except Exception as e:
+            logger.error(f"Error getting style guide: {e}")
 
         # Fallback to config
         return STYLE_RULES.get(stream, {})
@@ -391,7 +478,7 @@ class KnowledgeBase:
         engagement_score: float
     ) -> str:
         """
-        Add an effective hook to the viral_hooks collection.
+        Add an effective hook to the viral_hooks namespace.
 
         Args:
             hook: The opening line/hook text
@@ -402,18 +489,21 @@ class KnowledgeBase:
         Returns:
             Document ID
         """
-        collection = self.collections.get('viral_hooks')
         doc_id = generate_content_id(hook, 'viral_hook')
 
-        collection.add(
-            ids=[doc_id],
-            documents=[hook],
-            metadatas=[{
-                "platform": platform,
-                "topic": topic,
-                "engagement_score": engagement_score,
-                "date": format_timestamp()
-            }]
+        self.index.upsert(
+            vectors=[{
+                'id': doc_id,
+                'values': self._get_embedding(hook),
+                'metadata': {
+                    'content': hook[:1000],
+                    'platform': platform,
+                    'topic': topic,
+                    'engagement_score': engagement_score,
+                    'date': format_timestamp()
+                }
+            }],
+            namespace='viral_hooks'
         )
 
         logger.debug(f"Added viral hook: {hook[:50]}...")
@@ -426,7 +516,7 @@ class KnowledgeBase:
         engagement_score: float
     ) -> str:
         """
-        Add a viral post template to the collection.
+        Add a viral post template to the namespace.
 
         Args:
             template: Template structure dict
@@ -436,17 +526,21 @@ class KnowledgeBase:
         Returns:
             Document ID
         """
-        collection = self.collections.get('viral_templates')
-        doc_id = generate_content_id(json.dumps(template), 'viral_template')
+        template_str = json.dumps(template)
+        doc_id = generate_content_id(template_str, 'viral_template')
 
-        collection.add(
-            ids=[doc_id],
-            documents=[json.dumps(template)],
-            metadatas=[{
-                "topic": topic,
-                "engagement_score": engagement_score,
-                "date": format_timestamp()
-            }]
+        self.index.upsert(
+            vectors=[{
+                'id': doc_id,
+                'values': self._get_embedding(template_str),
+                'metadata': {
+                    'content': template_str[:1000],
+                    'topic': topic,
+                    'engagement_score': engagement_score,
+                    'date': format_timestamp()
+                }
+            }],
+            namespace='viral_templates'
         )
 
         return doc_id
@@ -458,7 +552,7 @@ class KnowledgeBase:
         components: List[str]
     ) -> str:
         """
-        Add a signature framework to the collection.
+        Add a signature framework to the namespace.
 
         Args:
             name: Framework name (e.g., "Assume Breach Parenting")
@@ -468,21 +562,25 @@ class KnowledgeBase:
         Returns:
             Document ID
         """
-        collection = self.collections.get('authority_frameworks')
         framework = {
             "name": name,
             "description": description,
             "components": components
         }
+        framework_str = json.dumps(framework)
         doc_id = generate_content_id(name, 'framework')
 
-        collection.add(
-            ids=[doc_id],
-            documents=[json.dumps(framework)],
-            metadatas=[{
-                "framework_name": name,
-                "date": format_timestamp()
-            }]
+        self.index.upsert(
+            vectors=[{
+                'id': doc_id,
+                'values': self._get_embedding(f"{name} {description}"),
+                'metadata': {
+                    'content': framework_str[:1000],
+                    'framework_name': name,
+                    'date': format_timestamp()
+                }
+            }],
+            namespace='authority_frameworks'
         )
 
         logger.info(f"Added authority framework: {name}")
@@ -505,29 +603,24 @@ class KnowledgeBase:
         Returns:
             List of hook strings
         """
-        collection = self.collections.get('viral_hooks')
-        if not collection or collection.count() == 0:
-            return []
-
         try:
-            if topic:
-                results = collection.query(
-                    query_texts=[topic],
-                    n_results=top_k
-                )
-            else:
-                results = collection.get(limit=top_k)
+            query_text = topic if topic else "viral engaging hook"
+            query_result = self.index.query(
+                vector=self._get_embedding(query_text),
+                namespace='viral_hooks',
+                top_k=top_k,
+                include_metadata=True
+            )
 
-            if results.get('documents'):
-                docs = results['documents']
-                if isinstance(docs[0], list):
-                    return docs[0][:top_k]
-                return docs[:top_k]
+            hooks = []
+            for match in query_result.matches:
+                hooks.append(match.metadata.get('content', ''))
+
+            return hooks
 
         except Exception as e:
             logger.error(f"Error getting viral hooks: {e}")
-
-        return []
+            return []
 
     def get_authority_framework(self, name: str) -> Optional[Dict[str, Any]]:
         """
@@ -539,18 +632,17 @@ class KnowledgeBase:
         Returns:
             Framework dict or None
         """
-        collection = self.collections.get('authority_frameworks')
-        if not collection:
-            return None
-
         try:
-            results = collection.query(
-                query_texts=[name],
-                n_results=1
+            query_result = self.index.query(
+                vector=self._get_embedding(name),
+                namespace='authority_frameworks',
+                top_k=1,
+                include_metadata=True
             )
 
-            if results['documents'] and results['documents'][0]:
-                return json.loads(results['documents'][0][0])
+            if query_result.matches:
+                content = query_result.matches[0].metadata.get('content', '{}')
+                return json.loads(content)
 
         except Exception as e:
             logger.error(f"Error getting framework: {e}")
@@ -559,36 +651,42 @@ class KnowledgeBase:
 
     def get_stats(self) -> Dict[str, int]:
         """
-        Get statistics about collection sizes.
+        Get statistics about namespace sizes.
 
         Returns:
-            Dict mapping collection names to document counts
+            Dict mapping namespace names to document counts
         """
         stats = {}
-        for name, collection in self.collections.items():
-            try:
-                stats[name] = collection.count()
-            except Exception:
-                stats[name] = 0
+        try:
+            index_stats = self.index.describe_index_stats()
+            namespaces = index_stats.get('namespaces', {})
+
+            for namespace in self.NAMESPACES:
+                if namespace in namespaces:
+                    stats[namespace] = namespaces[namespace].get('vector_count', 0)
+                else:
+                    stats[namespace] = 0
+
+        except Exception as e:
+            logger.error(f"Error getting stats: {e}")
+            for namespace in self.NAMESPACES:
+                stats[namespace] = 0
 
         return stats
 
     def persist(self):
-        """Persist the database to disk. (Auto-persisted with PersistentClient)"""
-        # PersistentClient auto-persists, this method is kept for compatibility
-        logger.debug("Knowledge base auto-persisted")
+        """Persist is automatic with Pinecone (kept for compatibility)."""
+        logger.debug("Pinecone auto-persists - no action needed")
 
     def clear_collection(self, collection_name: str):
         """
-        Clear all documents from a collection.
+        Clear all documents from a namespace.
 
         Args:
-            collection_name: Name of collection to clear
+            collection_name: Name of namespace to clear
         """
-        if collection_name in self.collections:
-            self.client.delete_collection(collection_name)
-            self.collections[collection_name] = self.client.get_or_create_collection(
-                name=collection_name,
-                metadata={"hnsw:space": "cosine"}
-            )
-            logger.info(f"Cleared collection: {collection_name}")
+        try:
+            self.index.delete(delete_all=True, namespace=collection_name)
+            logger.info(f"Cleared namespace: {collection_name}")
+        except Exception as e:
+            logger.error(f"Error clearing namespace {collection_name}: {e}")
