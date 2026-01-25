@@ -1,0 +1,12 @@
+{
+  "content": "You don't need a CS degree to break into cybersecurity.\n\nHere's the path I recommend for career changers:\n\nWeeks 1-4: Foundation\n- CompTIA Security+ study (free resources work fine)\n- Set up a home lab (old laptop + VirtualBox)\n- Start a security blog documenting your learning\n\nWeeks 5-8: Hands-On\n- TryHackMe or HackTheBox (free tiers)\n- Pick ONE area: SOC analyst, pen testing, or GRC\n- Network on LinkedIn (comment on security posts daily)\n\nWeeks 9-12: Positioning\n- Get Security+ certified\n- Apply to 50 entry-level positions\n- Reach out to 10 security professionals for coffee chats\n\nThe biggest mistake? Waiting until you feel 'ready.'\n\nYou'll never feel ready. Apply anyway.\n\nI've hired people with zero traditional qualifications who outperformed 'experienced' candidates. Attitude and curiosity beat credentials.\n\nWhat's holding you back from making the switch?",
+  "platform": "linkedin",
+  "topic": "Career Pivot to Cybersecurity",
+  "date": "2024-03-10",
+  "engagement": {
+    "likes": 567,
+    "comments": 123,
+    "shares": 89
+  },
+  "notes": "Sample educational post showing problem -> solution -> actionable steps structure."
+}

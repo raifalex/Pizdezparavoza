@@ -1,0 +1,12 @@
+{
+  "content": "Zero trust isn't a product you buy. It's a mindset you adopt.\n\nAfter years of implementing zero trust architectures, here's what actually matters:\n\n1. Never trust, always verify - applies to internal traffic too\n2. Least privilege isn't just for users - it's for services, APIs, everything\n3. Assume breach is the starting point, not the worst case\n\nThe vendors selling 'zero trust solutions' are missing the point. You can't buy your way to security.\n\nYou build it through architecture decisions, policy enforcement, and cultural change.\n\nWhat's your experience with zero trust implementations?",
+  "platform": "linkedin",
+  "topic": "Zero Trust Architecture",
+  "date": "2024-01-15",
+  "engagement": {
+    "likes": 234,
+    "comments": 45,
+    "shares": 23
+  },
+  "notes": "This is a sample professional post format. Load your actual posts in this format to teach the system your voice."
+}

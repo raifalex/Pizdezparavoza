@@ -29,6 +29,7 @@ wheels/
 
 # Data and Logs
 data/
+!content-agent/data/source_content/
 logs/
 *.log
 *.db

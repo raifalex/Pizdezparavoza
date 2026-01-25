@@ -1,0 +1,32 @@
+# Autonomous Thought Leadership Engine - Dependencies
+
+# Core AI
+anthropic==0.18.1
+
+# Vector Database
+chromadb==0.4.22
+
+# Web Requests & Parsing
+requests==2.31.0
+newspaper3k==0.2.8
+beautifulsoup4==4.12.3
+feedparser==6.0.10
+lxml==5.1.0
+
+# Environment & Config
+python-dotenv==1.0.0
+
+# Scheduling
+schedule==1.2.0
+
+# Data Processing
+pandas==2.1.4
+
+# Visualization (for reports)
+matplotlib==3.8.2
+
+# Timezone Support
+pytz==2023.3
+
+# NLP (for newspaper3k)
+nltk==3.8.1
