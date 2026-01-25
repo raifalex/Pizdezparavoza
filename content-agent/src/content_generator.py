@@ -195,6 +195,8 @@ class ContentGenerator:
         platform_structure = platform_config.get('structure', 'Hook -> Content -> CTA')
         platform_examples = platform_config.get('examples', [])
         platform_never = platform_config.get('never', [])
+        platform_language = platform_config.get('language', 'English')
+        platform_language_note = platform_config.get('language_note', '')
 
         # Build example posts section
         examples_section = ""
@@ -209,6 +211,13 @@ class ContentGenerator:
             never_section = "\nNEVER DO ON THIS PLATFORM:\n"
             for nv in platform_never:
                 never_section += f"- {nv}\n"
+
+        # Build language section
+        language_section = f"\nLANGUAGE: {platform_language}"
+        if platform_language_note:
+            language_section += f"\n{platform_language_note}"
+        if platform_language == 'Hebrew':
+            language_section += "\nCRITICAL: Write the ENTIRE post in Hebrew (עברית). Use natural Israeli Hebrew, not formal/biblical."
 
         prompt = f"""You are generating a {platform.upper()}-NATIVE post for Alex Raif's {stream} content stream.
 
@@ -236,6 +245,7 @@ PLATFORM SPECIFICATIONS:
 - Formats: {platform_config.get('formats', ['post'])}
 - Hashtag count: {platform_config.get('hashtag_count', '3-5')}
 - Content mix: {platform_config.get('content_mix', 'Varies')}
+{language_section}
 {examples_section}
 {never_section}
 
@@ -767,6 +777,12 @@ Return JSON:
         if angle:
             angle_guidance = f"\nSPECIFIC ANGLE FOR THIS POST:\n{angle}\n"
 
+        # Language requirements
+        platform_language = platform_config.get('language', 'English')
+        language_instruction = f"\nLANGUAGE: Write in {platform_language}."
+        if platform_language == 'Hebrew':
+            language_instruction = "\nLANGUAGE: Write the ENTIRE post in perfect Hebrew (עברית). Use natural Israeli Hebrew with colloquialisms. NOT English."
+
         prompt = f"""Generate a {platform.upper()}-NATIVE post for Alex Raif.
 
 {WORKPLACE_BOUNDARY_PROMPT}
@@ -784,6 +800,7 @@ TONE: {platform_config.get('tone', 'Professional')}
 STRUCTURE: {platform_config.get('structure', 'Hook -> Content -> CTA')}
 OPTIMAL LENGTH: {platform_config.get('optimal_length', 'Varies')}
 HASHTAGS: {platform_config.get('hashtag_count', '3-5')}
+{language_instruction}
 {examples_section}
 {never_section}
 {angle_guidance}
