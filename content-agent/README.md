@@ -128,6 +128,7 @@ python run_agent.py generate --stream cultural --platform facebook
 | `research --stream <stream>` | Research specific stream |
 | `generate` | Generate balanced content |
 | `generate --stream <stream> --topic <topic>` | Generate specific content |
+| `cross-platform --topic <topic>` | Generate unique native content for all platforms |
 | `analyze-viral --topic <topic>` | Analyze viral posts on topic |
 | `balance` | Show content stream balance |
 | `stats` | Show knowledge base statistics |
@@ -136,6 +137,28 @@ python run_agent.py generate --stream cultural --platform facebook
 | `breaking-news` | Check for breaking security news |
 | `trends` | Run full trend detection |
 | `start` | Start autonomous agent (continuous) |
+
+## Platform-Native Content
+
+Each platform gets **completely different content** - not reformatted versions:
+
+| Platform | Language | Purpose | Tone |
+|----------|----------|---------|------|
+| LinkedIn | English | Professional expertise, business opportunities | Authoritative, technical |
+| Twitter/X | English | Hot takes, industry debates, viral reach | Punchy, opinionated |
+| Facebook | **Hebrew** | Personal stories, Israeli community | Conversational, vulnerable |
+
+### Cross-Platform Generation
+
+```bash
+# Generate unique content for all platforms from one topic
+python run_agent.py cross-platform --topic "Zero Trust Implementation"
+```
+
+This creates three **completely different** posts:
+- **LinkedIn**: Framework analysis with ROI metrics
+- **Twitter**: Hot take thread calling out industry BS
+- **Facebook**: Personal story in Hebrew about explaining it to family
 
 ## Content Streams
 
