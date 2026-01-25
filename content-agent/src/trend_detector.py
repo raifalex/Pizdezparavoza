@@ -11,8 +11,14 @@ from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
 
 import requests
-import feedparser
 import anthropic
+
+# Optional dependency
+try:
+    import feedparser
+    HAS_FEEDPARSER = True
+except ImportError:
+    HAS_FEEDPARSER = False
 
 from .config import (
     ANTHROPIC_API_KEY,
@@ -217,6 +223,10 @@ Return only the JSON array."""
         Returns:
             List of recent articles from feeds
         """
+        if not HAS_FEEDPARSER:
+            logger.warning("feedparser not available, skipping RSS feeds")
+            return []
+
         articles = []
         cutoff = datetime.now() - timedelta(hours=max_age_hours)
 

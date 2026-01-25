@@ -12,7 +12,6 @@ from datetime import datetime
 from typing import Optional, List, Dict, Any
 
 import chromadb
-from chromadb.config import Settings
 
 from .config import STYLE_RULES, FOCUS_AREAS
 from .utils import (
@@ -68,12 +67,8 @@ class KnowledgeBase:
         self.persist_directory = persist_directory
         os.makedirs(persist_directory, exist_ok=True)
 
-        # Initialize ChromaDB client with persistence
-        self.client = chromadb.Client(Settings(
-            chroma_db_impl="duckdb+parquet",
-            persist_directory=persist_directory,
-            anonymized_telemetry=False
-        ))
+        # Initialize ChromaDB client with persistence (new API)
+        self.client = chromadb.PersistentClient(path=persist_directory)
 
         # Initialize all collections
         self.collections = {}
@@ -579,12 +574,9 @@ class KnowledgeBase:
         return stats
 
     def persist(self):
-        """Persist the database to disk."""
-        try:
-            self.client.persist()
-            logger.debug("Knowledge base persisted")
-        except Exception as e:
-            logger.error(f"Error persisting knowledge base: {e}")
+        """Persist the database to disk. (Auto-persisted with PersistentClient)"""
+        # PersistentClient auto-persists, this method is kept for compatibility
+        logger.debug("Knowledge base auto-persisted")
 
     def clear_collection(self, collection_name: str):
         """

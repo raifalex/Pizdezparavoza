@@ -12,9 +12,20 @@ from datetime import datetime
 from typing import Optional, List, Dict, Any
 
 import requests
-import feedparser
-from newspaper import Article
 import anthropic
+
+# Optional dependencies
+try:
+    import feedparser
+    HAS_FEEDPARSER = True
+except ImportError:
+    HAS_FEEDPARSER = False
+
+try:
+    from newspaper import Article
+    HAS_NEWSPAPER = True
+except ImportError:
+    HAS_NEWSPAPER = False
 
 from .config import (
     ANTHROPIC_API_KEY,
@@ -96,23 +107,26 @@ class ResearchAgent:
         except Exception as e:
             logger.debug(f"Jina extraction failed for {url}: {e}")
 
-        # Fallback to newspaper3k
-        try:
-            article = Article(url)
-            article.download()
-            article.parse()
+        # Fallback to newspaper3k if available
+        if HAS_NEWSPAPER:
+            try:
+                article = Article(url)
+                article.download()
+                article.parse()
 
-            return {
-                'title': article.title or '',
-                'content': clean_text(article.text) if article.text else '',
-                'publish_date': article.publish_date.isoformat() if article.publish_date else None,
-                'authors': article.authors or [],
-                'extraction_method': 'newspaper3k'
-            }
+                return {
+                    'title': article.title or '',
+                    'content': clean_text(article.text) if article.text else '',
+                    'publish_date': article.publish_date.isoformat() if article.publish_date else None,
+                    'authors': article.authors or [],
+                    'extraction_method': 'newspaper3k'
+                }
 
-        except Exception as e:
-            logger.warning(f"Content extraction failed for {url}: {e}")
-            return None
+            except Exception as e:
+                logger.warning(f"Content extraction failed for {url}: {e}")
+
+        logger.warning(f"All extraction methods failed for {url}")
+        return None
 
     def evaluate_relevance(
         self,
@@ -296,6 +310,10 @@ Respond with JSON only:
         Returns:
             List of article dicts with url, title, summary
         """
+        if not HAS_FEEDPARSER:
+            logger.warning("feedparser not available, skipping RSS feed")
+            return []
+
         try:
             feed = feedparser.parse(feed_url)
             articles = []

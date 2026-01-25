@@ -14,9 +14,15 @@ from typing import Optional, List, Dict, Any
 from urllib.parse import urlparse, urljoin
 
 import requests
-import feedparser
 from bs4 import BeautifulSoup
 import anthropic
+
+# Optional dependency
+try:
+    import feedparser
+    HAS_FEEDPARSER = True
+except ImportError:
+    HAS_FEEDPARSER = False
 
 from .config import (
     ANTHROPIC_API_KEY,
