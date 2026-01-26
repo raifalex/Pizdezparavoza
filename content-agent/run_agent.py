@@ -391,18 +391,162 @@ def show_stats():
     from src.knowledge_base import KnowledgeBase
 
     kb = KnowledgeBase(os.path.join(DATA_DIR, 'chroma_db'))
-    stats = kb.get_stats()
+    stats = kb.get_full_stats()
 
     print("\nKnowledge Base Statistics")
+    print("=" * 60)
+
+    print("\n📚 CONTENT DATA:")
+    for name in ['my_professional', 'my_cultural', 'my_educational',
+                 'discovered_professional', 'discovered_cultural', 'discovered_educational']:
+        count = stats['namespaces'].get(name, 0)
+        print(f"  {name:35} {count:6} vectors")
+
+    print(f"\n📁 TRAINING DATA:")
+    for name in ['training_files', 'training_podcasts', 'training_articles']:
+        count = stats['namespaces'].get(name, 0)
+        print(f"  {name:35} {count:6} vectors")
+
+    print(f"\n🔬 RESEARCH DATA:")
+    for name in ['research_sources', 'research_insights', 'research_trends']:
+        count = stats['namespaces'].get(name, 0)
+        print(f"  {name:35} {count:6} vectors")
+
+    print(f"\n📝 STYLE & PATTERNS:")
+    for name in ['writing_style', 'viral_hooks', 'viral_templates',
+                 'authority_frameworks', 'engagement_patterns']:
+        count = stats['namespaces'].get(name, 0)
+        print(f"  {name:35} {count:6} vectors")
+
+    print("\n" + "=" * 60)
+    print(f"{'Total Vectors':35} {stats['total_vectors']:6}")
+    print(f"{'Training Data':35} {stats['training_data']:6}")
+    print(f"{'Research Data':35} {stats['research_data']:6}")
+    print(f"{'Content Data':35} {stats['content_data']:6}")
+
+
+# =========================================================================
+# DATA INGESTION COMMANDS
+# =========================================================================
+
+def ingest_file(file_path: str):
+    """Ingest a single file into training data."""
+    from src.knowledge_base import KnowledgeBase
+
+    kb = KnowledgeBase(os.path.join(DATA_DIR, 'chroma_db'))
+
+    print(f"\nIngesting file: {file_path}")
+    result = kb.ingest_file(file_path)
+
+    if result.get('success'):
+        print(f"✓ Success: {result['filename']}")
+        print(f"  Chunks: {result['chunks']}")
+        print(f"  Doc ID: {result['doc_id']}")
+    else:
+        print(f"✗ Error: {result.get('error', 'Unknown error')}")
+
+
+def ingest_directory(directory: str, recursive: bool = True):
+    """Ingest all files from a directory."""
+    from src.knowledge_base import KnowledgeBase
+
+    kb = KnowledgeBase(os.path.join(DATA_DIR, 'chroma_db'))
+
+    print(f"\nIngesting directory: {directory}")
+    print(f"Recursive: {recursive}")
     print("=" * 50)
 
-    total = 0
-    for name, count in sorted(stats.items()):
-        print(f"{name:30} {count:6} documents")
-        total += count
+    result = kb.ingest_directory(directory, recursive=recursive)
 
-    print("-" * 50)
-    print(f"{'Total':30} {total:6} documents")
+    if result.get('success'):
+        print(f"\n✓ Complete!")
+        print(f"  Files processed: {result['files_processed']}")
+        print(f"  Files failed: {result['files_failed']}")
+        print(f"  Total chunks: {result['total_chunks']}")
+    else:
+        print(f"✗ Error: {result.get('error', 'Unknown error')}")
+
+
+def add_podcast(file_path: str, title: str = None):
+    """Add a podcast transcript."""
+    from src.knowledge_base import KnowledgeBase
+
+    kb = KnowledgeBase(os.path.join(DATA_DIR, 'chroma_db'))
+
+    print(f"\nAdding podcast: {file_path}")
+    result = kb.add_podcast_from_file(file_path, title=title)
+
+    if result.get('success'):
+        print(f"✓ Success: {result['title']}")
+        print(f"  Chunks: {result['chunks']}")
+        print(f"  Doc ID: {result['doc_id']}")
+    else:
+        print(f"✗ Error: {result.get('error', 'Unknown error')}")
+
+
+def add_research_url(url: str, title: str = None):
+    """Add a research URL (fetches and stores content)."""
+    from src.knowledge_base import KnowledgeBase
+    import requests
+
+    kb = KnowledgeBase(os.path.join(DATA_DIR, 'chroma_db'))
+
+    print(f"\nFetching: {url}")
+
+    try:
+        # Try Jina Reader first
+        jina_url = f"https://r.jina.ai/{url}"
+        response = requests.get(jina_url, timeout=30)
+
+        if response.status_code == 200:
+            content = response.text
+        else:
+            # Fallback to direct fetch
+            response = requests.get(url, timeout=30)
+            content = response.text
+
+        # Extract title from content if not provided
+        if not title:
+            lines = content.split('\n')
+            title = lines[0][:100] if lines else url
+
+        doc_id = kb.add_research_source(url, title, content)
+
+        print(f"✓ Success: {title[:50]}...")
+        print(f"  Doc ID: {doc_id}")
+        print(f"  Content length: {len(content)} chars")
+
+    except Exception as e:
+        print(f"✗ Error: {e}")
+
+
+def search_knowledge(query: str, namespace: str = None):
+    """Search the knowledge base."""
+    from src.knowledge_base import KnowledgeBase
+
+    kb = KnowledgeBase(os.path.join(DATA_DIR, 'chroma_db'))
+
+    print(f"\nSearching: '{query}'")
+    if namespace:
+        print(f"Namespace: {namespace}")
+    print("=" * 60)
+
+    if namespace == 'training':
+        results = kb.search_training_data(query, top_k=10)
+    elif namespace == 'research':
+        results = kb.search_research(query, top_k=10)
+    elif namespace:
+        results = kb.search_all(query, top_k=10, namespaces=[namespace])
+    else:
+        results = kb.search_all(query, top_k=10)
+
+    if results:
+        for i, r in enumerate(results, 1):
+            print(f"\n{i}. [{r['namespace']}] Score: {r['score']:.3f}")
+            content = r['content'][:200] + "..." if len(r['content']) > 200 else r['content']
+            print(f"   {content}")
+    else:
+        print("No results found.")
 
 
 def main():
@@ -413,15 +557,23 @@ def main():
         epilog="""
 Examples:
   %(prog)s setup                    Initialize databases and directories
-  %(prog)s research                 Run full research cycle
-  %(prog)s research --stream professional  Research specific stream
   %(prog)s generate                 Generate balanced content
-  %(prog)s generate --stream professional --topic "Zero Trust"
-  %(prog)s cross-platform --topic "AI Security Threats"  Generate native content for all platforms
-  %(prog)s balance                  Show content stream balance
-  %(prog)s sources                  Show discovered sources
-  %(prog)s breaking-news            Check for breaking security news
-  %(prog)s start                    Start autonomous agent
+  %(prog)s cross-platform --topic "AI Security"  Native content for all platforms
+
+  # Data Ingestion
+  %(prog)s ingest-file --file /path/to/doc.pdf       Ingest a single file
+  %(prog)s ingest-dir --dir /path/to/folder          Ingest all files from directory
+  %(prog)s add-podcast --file transcript.txt         Add podcast transcript
+  %(prog)s add-research --url "https://..."          Fetch and store research URL
+
+  # Search & Stats
+  %(prog)s search --query "zero trust"               Search all knowledge
+  %(prog)s search --query "AI" --namespace training  Search training data only
+  %(prog)s stats                                     Show knowledge base stats
+
+  # Research & Generation
+  %(prog)s research --stream professional            Research specific stream
+  %(prog)s start                                     Start autonomous agent
         """
     )
 
@@ -478,6 +630,26 @@ Examples:
     # Start agent
     subparsers.add_parser('start', help='Start autonomous agent')
 
+    # Data ingestion commands
+    ingest_file_parser = subparsers.add_parser('ingest-file', help='Ingest a file into training data')
+    ingest_file_parser.add_argument('--file', required=True, help='Path to file')
+
+    ingest_dir_parser = subparsers.add_parser('ingest-dir', help='Ingest all files from directory')
+    ingest_dir_parser.add_argument('--dir', required=True, help='Directory path')
+    ingest_dir_parser.add_argument('--no-recursive', action='store_true', help='Do not search subdirectories')
+
+    podcast_parser = subparsers.add_parser('add-podcast', help='Add podcast transcript')
+    podcast_parser.add_argument('--file', required=True, help='Transcript file path')
+    podcast_parser.add_argument('--title', help='Episode title')
+
+    research_parser = subparsers.add_parser('add-research', help='Add research URL')
+    research_parser.add_argument('--url', required=True, help='URL to fetch')
+    research_parser.add_argument('--title', help='Article title')
+
+    search_parser = subparsers.add_parser('search', help='Search knowledge base')
+    search_parser.add_argument('--query', required=True, help='Search query')
+    search_parser.add_argument('--namespace', help='Specific namespace or "training"/"research"')
+
     args = parser.parse_args()
 
     # Ensure directories exist
@@ -512,6 +684,16 @@ Examples:
         run_trends()
     elif args.command == 'start':
         start_agent()
+    elif args.command == 'ingest-file':
+        ingest_file(args.file)
+    elif args.command == 'ingest-dir':
+        ingest_directory(args.dir, recursive=not args.no_recursive)
+    elif args.command == 'add-podcast':
+        add_podcast(args.file, args.title)
+    elif args.command == 'add-research':
+        add_research_url(args.url, args.title)
+    elif args.command == 'search':
+        search_knowledge(args.query, args.namespace)
     else:
         parser.print_help()
 

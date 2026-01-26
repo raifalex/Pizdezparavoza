@@ -59,12 +59,23 @@ class KnowledgeBase:
     """
 
     NAMESPACES = [
+        # Original content by stream
         'my_professional',
         'my_cultural',
         'my_educational',
+        # Discovered/researched content
         'discovered_professional',
         'discovered_cultural',
         'discovered_educational',
+        # Training data
+        'training_files',      # Raw text files, PDFs, docs
+        'training_podcasts',   # Podcast transcripts
+        'training_articles',   # Web articles for training
+        # Research data
+        'research_sources',    # Source URLs and metadata
+        'research_insights',   # Key insights extracted
+        'research_trends',     # Trending topics
+        # Style and patterns
         'writing_style',
         'viral_hooks',
         'viral_templates',
@@ -690,3 +701,633 @@ class KnowledgeBase:
             logger.info(f"Cleared namespace: {collection_name}")
         except Exception as e:
             logger.error(f"Error clearing namespace {collection_name}: {e}")
+
+    # =========================================================================
+    # FILE INGESTION METHODS
+    # =========================================================================
+
+    def ingest_file(
+        self,
+        file_path: str,
+        file_type: str = 'auto',
+        metadata: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """
+        Ingest a file into the training_files namespace.
+
+        Supports: .txt, .md, .pdf, .docx, .json
+
+        Args:
+            file_path: Path to file
+            file_type: File type ('auto' to detect, or 'txt', 'pdf', 'docx')
+            metadata: Additional metadata
+
+        Returns:
+            Dict with ingestion results
+        """
+        if not os.path.exists(file_path):
+            return {"success": False, "error": f"File not found: {file_path}"}
+
+        filename = os.path.basename(file_path)
+
+        # Auto-detect file type
+        if file_type == 'auto':
+            ext = os.path.splitext(filename)[1].lower()
+            file_type = ext.replace('.', '')
+
+        # Extract content based on file type
+        content = None
+        try:
+            if file_type in ['txt', 'md']:
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    content = f.read()
+
+            elif file_type == 'json':
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                    content = data.get('content', data.get('text', json.dumps(data)))
+
+            elif file_type == 'pdf':
+                content = self._extract_pdf(file_path)
+
+            elif file_type == 'docx':
+                content = self._extract_docx(file_path)
+
+            else:
+                # Try as plain text
+                with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
+                    content = f.read()
+
+        except Exception as e:
+            logger.error(f"Error reading file {file_path}: {e}")
+            return {"success": False, "error": str(e)}
+
+        if not content:
+            return {"success": False, "error": "No content extracted"}
+
+        # Clean and chunk content
+        content = clean_text(content)
+        chunks = chunk_text(content, max_chars=1500)
+
+        # Build metadata
+        doc_metadata = {
+            "filename": filename,
+            "file_type": file_type,
+            "file_path": file_path,
+            "date_ingested": format_timestamp(),
+            "source_type": "file",
+            "total_chars": len(content)
+        }
+        if metadata:
+            doc_metadata.update(metadata)
+
+        # Upsert chunks
+        vectors = []
+        doc_id = generate_content_id(content, 'file')
+
+        for i, chunk in enumerate(chunks):
+            chunk_id = f"{doc_id}_chunk{i}"
+            chunk_metadata = doc_metadata.copy()
+            chunk_metadata['chunk_index'] = i
+            chunk_metadata['total_chunks'] = len(chunks)
+            chunk_metadata['content'] = chunk[:1000]
+
+            vectors.append({
+                'id': chunk_id,
+                'values': self._get_embedding(chunk),
+                'metadata': chunk_metadata
+            })
+
+            # Batch upsert
+            if len(vectors) >= 100:
+                self.index.upsert(vectors=vectors, namespace='training_files')
+                vectors = []
+
+        if vectors:
+            self.index.upsert(vectors=vectors, namespace='training_files')
+
+        logger.info(f"Ingested file: {filename} ({len(chunks)} chunks)")
+        return {
+            "success": True,
+            "filename": filename,
+            "chunks": len(chunks),
+            "doc_id": doc_id
+        }
+
+    def ingest_directory(
+        self,
+        directory_path: str,
+        recursive: bool = True,
+        extensions: Optional[List[str]] = None
+    ) -> Dict[str, Any]:
+        """
+        Ingest all files from a directory.
+
+        Args:
+            directory_path: Path to directory
+            recursive: Search subdirectories
+            extensions: File extensions to include (default: txt, md, pdf, docx, json)
+
+        Returns:
+            Dict with ingestion summary
+        """
+        if extensions is None:
+            extensions = ['.txt', '.md', '.pdf', '.docx', '.json']
+
+        if not os.path.exists(directory_path):
+            return {"success": False, "error": f"Directory not found: {directory_path}"}
+
+        results = {"success": True, "files_processed": 0, "files_failed": 0, "total_chunks": 0}
+
+        for root, dirs, files in os.walk(directory_path):
+            for filename in files:
+                ext = os.path.splitext(filename)[1].lower()
+                if ext in extensions:
+                    file_path = os.path.join(root, filename)
+                    result = self.ingest_file(file_path)
+
+                    if result.get('success'):
+                        results['files_processed'] += 1
+                        results['total_chunks'] += result.get('chunks', 0)
+                    else:
+                        results['files_failed'] += 1
+
+            if not recursive:
+                break
+
+        logger.info(f"Directory ingestion complete: {results['files_processed']} files, {results['total_chunks']} chunks")
+        return results
+
+    def _extract_pdf(self, file_path: str) -> Optional[str]:
+        """Extract text from PDF file."""
+        try:
+            import PyPDF2
+            text_parts = []
+            with open(file_path, 'rb') as f:
+                reader = PyPDF2.PdfReader(f)
+                for page in reader.pages:
+                    text_parts.append(page.extract_text() or '')
+            return '\n'.join(text_parts)
+        except ImportError:
+            logger.warning("PyPDF2 not installed. Install with: pip install PyPDF2")
+            return None
+        except Exception as e:
+            logger.error(f"PDF extraction error: {e}")
+            return None
+
+    def _extract_docx(self, file_path: str) -> Optional[str]:
+        """Extract text from DOCX file."""
+        try:
+            from docx import Document
+            doc = Document(file_path)
+            return '\n'.join([para.text for para in doc.paragraphs])
+        except ImportError:
+            logger.warning("python-docx not installed. Install with: pip install python-docx")
+            return None
+        except Exception as e:
+            logger.error(f"DOCX extraction error: {e}")
+            return None
+
+    # =========================================================================
+    # PODCAST / AUDIO TRANSCRIPT METHODS
+    # =========================================================================
+
+    def add_podcast_transcript(
+        self,
+        transcript: str,
+        title: str,
+        metadata: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """
+        Add a podcast transcript to the training_podcasts namespace.
+
+        Args:
+            transcript: Full transcript text
+            title: Podcast episode title
+            metadata: Additional metadata (speaker, date, url, etc.)
+
+        Returns:
+            Dict with ingestion results
+        """
+        transcript = clean_text(transcript)
+        chunks = chunk_text(transcript, max_chars=1500)
+
+        doc_id = generate_content_id(transcript, 'podcast')
+
+        doc_metadata = {
+            "title": title[:200],
+            "source_type": "podcast",
+            "date_ingested": format_timestamp(),
+            "total_chars": len(transcript),
+            "episode_url": "",
+            "speaker": "",
+            "topics": ""
+        }
+        if metadata:
+            for k, v in metadata.items():
+                if isinstance(v, str):
+                    doc_metadata[k] = v[:500]
+                elif isinstance(v, (int, float)):
+                    doc_metadata[k] = v
+
+        vectors = []
+        for i, chunk in enumerate(chunks):
+            chunk_id = f"{doc_id}_chunk{i}"
+            chunk_metadata = doc_metadata.copy()
+            chunk_metadata['chunk_index'] = i
+            chunk_metadata['total_chunks'] = len(chunks)
+            chunk_metadata['content'] = chunk[:1000]
+
+            vectors.append({
+                'id': chunk_id,
+                'values': self._get_embedding(chunk),
+                'metadata': chunk_metadata
+            })
+
+            if len(vectors) >= 100:
+                self.index.upsert(vectors=vectors, namespace='training_podcasts')
+                vectors = []
+
+        if vectors:
+            self.index.upsert(vectors=vectors, namespace='training_podcasts')
+
+        logger.info(f"Added podcast transcript: {title} ({len(chunks)} chunks)")
+        return {
+            "success": True,
+            "title": title,
+            "chunks": len(chunks),
+            "doc_id": doc_id
+        }
+
+    def add_podcast_from_file(
+        self,
+        file_path: str,
+        title: Optional[str] = None,
+        metadata: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """
+        Add podcast transcript from a file.
+
+        Args:
+            file_path: Path to transcript file (.txt, .md, .json)
+            title: Episode title (defaults to filename)
+            metadata: Additional metadata
+
+        Returns:
+            Dict with ingestion results
+        """
+        if not os.path.exists(file_path):
+            return {"success": False, "error": f"File not found: {file_path}"}
+
+        filename = os.path.basename(file_path)
+        title = title or os.path.splitext(filename)[0]
+
+        try:
+            if file_path.endswith('.json'):
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                    transcript = data.get('transcript', data.get('text', data.get('content', '')))
+                    if not metadata:
+                        metadata = {k: v for k, v in data.items() if k not in ['transcript', 'text', 'content']}
+            else:
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    transcript = f.read()
+
+            return self.add_podcast_transcript(transcript, title, metadata)
+
+        except Exception as e:
+            logger.error(f"Error loading podcast file: {e}")
+            return {"success": False, "error": str(e)}
+
+    # =========================================================================
+    # RESEARCH DATA METHODS
+    # =========================================================================
+
+    def add_research_source(
+        self,
+        url: str,
+        title: str,
+        content: str,
+        metadata: Optional[Dict[str, Any]] = None
+    ) -> str:
+        """
+        Add a research source with full content.
+
+        Args:
+            url: Source URL
+            title: Article/page title
+            content: Full text content
+            metadata: Additional metadata (author, date, domain, etc.)
+
+        Returns:
+            Document ID
+        """
+        content = clean_text(content)
+        chunks = chunk_text(content, max_chars=1500)
+        doc_id = generate_content_id(url, 'research')
+
+        doc_metadata = {
+            "url": url[:500],
+            "title": title[:200],
+            "source_type": "research",
+            "date_ingested": format_timestamp(),
+            "domain": self._extract_domain(url),
+            "total_chars": len(content),
+            "author": "",
+            "publish_date": "",
+            "relevance_score": 0
+        }
+        if metadata:
+            for k, v in metadata.items():
+                if isinstance(v, str):
+                    doc_metadata[k] = v[:500]
+                elif isinstance(v, (int, float)):
+                    doc_metadata[k] = v
+
+        vectors = []
+        for i, chunk in enumerate(chunks):
+            chunk_id = f"{doc_id}_chunk{i}"
+            chunk_metadata = doc_metadata.copy()
+            chunk_metadata['chunk_index'] = i
+            chunk_metadata['total_chunks'] = len(chunks)
+            chunk_metadata['content'] = chunk[:1000]
+
+            vectors.append({
+                'id': chunk_id,
+                'values': self._get_embedding(chunk),
+                'metadata': chunk_metadata
+            })
+
+            if len(vectors) >= 100:
+                self.index.upsert(vectors=vectors, namespace='research_sources')
+                vectors = []
+
+        if vectors:
+            self.index.upsert(vectors=vectors, namespace='research_sources')
+
+        logger.info(f"Added research source: {title[:50]}... ({len(chunks)} chunks)")
+        return doc_id
+
+    def add_research_insight(
+        self,
+        insight: str,
+        topic: str,
+        source_url: Optional[str] = None,
+        metadata: Optional[Dict[str, Any]] = None
+    ) -> str:
+        """
+        Add a key insight extracted from research.
+
+        Args:
+            insight: The insight text
+            topic: Topic category
+            source_url: URL where insight was found
+            metadata: Additional metadata
+
+        Returns:
+            Document ID
+        """
+        doc_id = generate_content_id(insight, 'insight')
+
+        doc_metadata = {
+            "content": insight[:1000],
+            "topic": topic[:100],
+            "source_url": (source_url or "")[:500],
+            "source_type": "insight",
+            "date_ingested": format_timestamp()
+        }
+        if metadata:
+            for k, v in metadata.items():
+                if isinstance(v, str):
+                    doc_metadata[k] = v[:500]
+                elif isinstance(v, (int, float)):
+                    doc_metadata[k] = v
+
+        self.index.upsert(
+            vectors=[{
+                'id': doc_id,
+                'values': self._get_embedding(insight),
+                'metadata': doc_metadata
+            }],
+            namespace='research_insights'
+        )
+
+        logger.debug(f"Added research insight: {insight[:50]}...")
+        return doc_id
+
+    def add_trend(
+        self,
+        trend: str,
+        category: str,
+        urgency: int = 5,
+        metadata: Optional[Dict[str, Any]] = None
+    ) -> str:
+        """
+        Add a trending topic.
+
+        Args:
+            trend: Trend description
+            category: Category (security, tech, cultural, etc.)
+            urgency: Urgency score 1-10
+            metadata: Additional metadata
+
+        Returns:
+            Document ID
+        """
+        doc_id = generate_content_id(trend, 'trend')
+
+        doc_metadata = {
+            "content": trend[:1000],
+            "category": category[:50],
+            "urgency": urgency,
+            "source_type": "trend",
+            "date_detected": format_timestamp()
+        }
+        if metadata:
+            for k, v in metadata.items():
+                if isinstance(v, str):
+                    doc_metadata[k] = v[:500]
+                elif isinstance(v, (int, float)):
+                    doc_metadata[k] = v
+
+        self.index.upsert(
+            vectors=[{
+                'id': doc_id,
+                'values': self._get_embedding(trend),
+                'metadata': doc_metadata
+            }],
+            namespace='research_trends'
+        )
+
+        logger.debug(f"Added trend: {trend[:50]}...")
+        return doc_id
+
+    def _extract_domain(self, url: str) -> str:
+        """Extract domain from URL."""
+        try:
+            from urllib.parse import urlparse
+            parsed = urlparse(url)
+            return parsed.netloc or ""
+        except Exception:
+            return ""
+
+    # =========================================================================
+    # UNIVERSAL SEARCH METHODS
+    # =========================================================================
+
+    def search_all(
+        self,
+        query: str,
+        top_k: int = 10,
+        namespaces: Optional[List[str]] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Search across all or specified namespaces.
+
+        Args:
+            query: Search query
+            top_k: Results per namespace
+            namespaces: List of namespaces to search (default: all)
+
+        Returns:
+            Combined list of results sorted by relevance
+        """
+        if namespaces is None:
+            namespaces = self.NAMESPACES
+
+        query_embedding = self._get_embedding(query)
+        all_results = []
+
+        for namespace in namespaces:
+            try:
+                result = self.index.query(
+                    vector=query_embedding,
+                    namespace=namespace,
+                    top_k=top_k,
+                    include_metadata=True
+                )
+
+                for match in result.matches:
+                    all_results.append({
+                        'namespace': namespace,
+                        'id': match.id,
+                        'score': match.score,
+                        'content': match.metadata.get('content', ''),
+                        'metadata': match.metadata
+                    })
+
+            except Exception as e:
+                logger.error(f"Search error in {namespace}: {e}")
+
+        # Sort by score (higher is better)
+        all_results.sort(key=lambda x: x.get('score', 0), reverse=True)
+        return all_results[:top_k * 2]
+
+    def search_training_data(
+        self,
+        query: str,
+        top_k: int = 10
+    ) -> List[Dict[str, Any]]:
+        """
+        Search only training data (files, podcasts, articles).
+
+        Args:
+            query: Search query
+            top_k: Number of results
+
+        Returns:
+            List of matching training data
+        """
+        training_namespaces = ['training_files', 'training_podcasts', 'training_articles']
+        return self.search_all(query, top_k, training_namespaces)
+
+    def search_research(
+        self,
+        query: str,
+        top_k: int = 10
+    ) -> List[Dict[str, Any]]:
+        """
+        Search only research data (sources, insights, trends).
+
+        Args:
+            query: Search query
+            top_k: Number of results
+
+        Returns:
+            List of matching research data
+        """
+        research_namespaces = ['research_sources', 'research_insights', 'research_trends']
+        return self.search_all(query, top_k, research_namespaces)
+
+    def get_recent_trends(self, top_k: int = 10) -> List[Dict[str, Any]]:
+        """
+        Get recent trends sorted by urgency.
+
+        Args:
+            top_k: Number of trends to return
+
+        Returns:
+            List of trend data
+        """
+        try:
+            # Use a generic query to get trends
+            result = self.index.query(
+                vector=self._get_embedding("trending security news important"),
+                namespace='research_trends',
+                top_k=top_k,
+                include_metadata=True
+            )
+
+            trends = []
+            for match in result.matches:
+                trends.append({
+                    'trend': match.metadata.get('content', ''),
+                    'category': match.metadata.get('category', ''),
+                    'urgency': match.metadata.get('urgency', 5),
+                    'date': match.metadata.get('date_detected', ''),
+                    'score': match.score
+                })
+
+            # Sort by urgency
+            trends.sort(key=lambda x: x.get('urgency', 0), reverse=True)
+            return trends
+
+        except Exception as e:
+            logger.error(f"Error getting trends: {e}")
+            return []
+
+    def get_full_stats(self) -> Dict[str, Any]:
+        """
+        Get comprehensive statistics about all namespaces.
+
+        Returns:
+            Dict with detailed stats
+        """
+        stats = {
+            "namespaces": {},
+            "total_vectors": 0,
+            "training_data": 0,
+            "research_data": 0,
+            "content_data": 0
+        }
+
+        try:
+            index_stats = self.index.describe_index_stats()
+            namespaces_data = index_stats.get('namespaces', {})
+
+            for namespace in self.NAMESPACES:
+                count = namespaces_data.get(namespace, {}).get('vector_count', 0)
+                stats['namespaces'][namespace] = count
+                stats['total_vectors'] += count
+
+                if namespace.startswith('training_'):
+                    stats['training_data'] += count
+                elif namespace.startswith('research_'):
+                    stats['research_data'] += count
+                elif namespace.startswith('my_') or namespace.startswith('discovered_'):
+                    stats['content_data'] += count
+
+        except Exception as e:
+            logger.error(f"Error getting full stats: {e}")
+
+        return stats
