@@ -47,6 +47,24 @@ content:
                    "mentorship", "soft skills", "career transition", "junior developers",
                    "future of CISO", "security education"]
 
+      - name: "AI Transformation Architect"
+        keywords: ["practical AI for CISOs", "GenAI policies", "shadow AI", "AI ethics",
+                   "AI in hiring", "automating security tasks", "AI governance", "AI risk",
+                   "enterprise AI adoption", "AI security implications", "AI for productivity",
+                   "LLM security", "AI compliance"]
+
+      - name: "Resilient Systems Observer"
+        keywords: ["system failures", "crisis management", "black swan events", "Boeing",
+                   "Toyota recalls", "supply chain fragility", "operational continuity",
+                   "lessons from aviation", "medical errors", "engineering disasters",
+                   "incident post-mortems", "business continuity", "disaster recovery"]
+
+      - name: "Soft Skills Translator"
+        keywords: ["storytelling for engineers", "negotiating with CFO", "public speaking",
+                   "introverts", "how to write emails", "conflict resolution", "technical teams",
+                   "communication skills", "executive presence", "persuasion", "stakeholder management",
+                   "career progression", "getting promoted"]
+
     twitter:
       - name: "Hacker Economy"
         keywords: ["ransomware", "zero-day", "social engineering", "deepfakes",
@@ -63,6 +81,24 @@ content:
                    "writing for technical people", "side projects", "personal brand",
                    "course creation", "book writing"]
 
+      - name: "Visual Data Stream"
+        keywords: ["chart of the day", "cybersecurity spending trends", "data visualization",
+                   "phishing success rates", "statistics", "salary distribution", "remote work data",
+                   "infographic", "graphs", "security metrics", "industry benchmarks",
+                   "threat statistics", "breach data"]
+
+      - name: "History Repeats Theorist"
+        keywords: ["dotcom bubble", "AI bubble", "history of cryptography", "on this day",
+                   "evolution of hacking", "90s tech", "old tech ads", "nostalgia", "tech history",
+                   "historical parallels", "lessons from past", "tech bubble comparison",
+                   "cyber history", "retro computing"]
+
+      - name: "Toolbox Curator"
+        keywords: ["GitHub trending", "hidden gem apps", "CLI tools", "open source alternatives",
+                   "developer tools", "productivity apps", "macOS utilities", "VS Code extensions",
+                   "security tools", "automation scripts", "useful repositories", "tool recommendations",
+                   "free alternatives", "indie software"]
+
     facebook_hitech:
       - name: "Culture Clash"
         keywords: ["Israeli workplace", "chutzpah", "post-soviet work ethic",
@@ -74,6 +110,24 @@ content:
                    "cost of living", "Tel Aviv", "Netanya", "high tech bubble",
                    "compensation", "benefits", "lifestyle"]
 
+      - name: "Army to Tech Pipeline"
+        keywords: ["miluim", "reserves", "unit 8200", "army security", "corporate security",
+                   "transitioning from military", "managing teams during miluim", "8200 culture",
+                   "national duty vs work", "sprint deadlines", "military training", "IDF tech units",
+                   "combat to coding", "balancing reserves"]
+
+      - name: "Relocation Dilemma"
+        keywords: ["stay in Israel", "move to US", "move to Europe", "tech salaries NYC vs Tel Aviv",
+                   "cost of living comparison", "brain drain", "Israelis abroad", "returning to Israel",
+                   "yeridah", "aliyah", "expat life", "quality of life", "career abroad",
+                   "emigration debate"]
+
+      - name: "Professional Loneliness"
+        keywords: ["Russian guy in Hebrew environment", "senior manager isolation",
+                   "networking for introverts", "Russian glass ceiling", "finding mentors",
+                   "accent insecurity", "cultural isolation", "being the outsider", "imposter syndrome",
+                   "professional community", "peer support", "loneliness at the top"]
+
     facebook_rusim:
       - name: "Israeli Survival Guide"
         keywords: ["bituah leumi", "bureaucracy", "driving in Israel", "customer service",
@@ -84,6 +138,24 @@ content:
         keywords: ["parenting", "marriage", "husband vs wife", "kids and screens",
                    "weekend plans", "holiday stress", "Passover", "Novy God", "family chaos",
                    "school", "children", "family life"]
+
+      - name: "Nostalgia Trap"
+        keywords: ["Soviet cartoons", "90s immigration", "ulpan stories", "grandma remedies",
+                   "Novy God evolution", "Russian childhood", "post-Soviet nostalgia",
+                   "growing up in 90s", "immigrant memories", "cultural memory",
+                   "Nu Pogodi", "Soviet culture", "childhood in USSR"]
+
+      - name: "Consumer Watchdog"
+        keywords: ["supermarket prices", "black friday scams", "rent prices Netanya",
+                   "service providers", "best deals", "fraier culture", "scams in Israel",
+                   "consumer protection", "price hikes", "being a sucker", "smart shopping",
+                   "avoid scams", "money saving"]
+
+      - name: "Language Laboratory"
+        keywords: ["Rusit slang", "funny translations", "kids mixing languages",
+                   "Hebrew grammar mistakes", "Russian in Israel", "Hebrish evolution",
+                   "accent humor", "language mixing", "trilingual kids", "sabra vs Russian",
+                   "language identity", "funny signs"]
 
 # Platform-Specific Settings
 platforms:

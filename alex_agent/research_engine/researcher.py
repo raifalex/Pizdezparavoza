@@ -270,16 +270,35 @@ class ResearchEngine:
 
         # Create pillar-specific angles
         pillar_angles = {
+            # LinkedIn Pillars
             "Human OS in High-Tech": "Share insight about the human side of tech, relating to burnout or mental health",
             "C-Suite Perspective": "Break down the business and financial implications for executives",
             "Next Gen Education & Career": "Provide mentorship perspective for early-career professionals",
-            "Hacker Economy": "Analyze the attack technique or threat landscape implications",
-            "Hyped vs Reality": "Cut through the hype with practical, engineering reality",
-            "Builder's Journey": "Share personal lessons from building or creating",
-            "Culture Clash": "Highlight the cultural dynamics from Russian-Israeli perspective",
-            "Golden Handcuffs": "Make it relatable to the high-tech lifestyle in Israel",
-            "Israeli Survival Guide": "Turn daily Israeli friction into comedy",
-            "Family Inc": "Find the universal family chaos humor"
+            "AI Transformation Architect": "Provide practical guidance on AI adoption, cutting through the hype with real-world implementation advice",
+            "Resilient Systems Observer": "Draw parallels from other industries to illustrate lessons about system design and failure prevention",
+            "Soft Skills Translator": "Help technical people communicate more effectively with business stakeholders and advance their careers",
+
+            # Twitter Pillars
+            "Hacker Economy": "Analyze the attack technique or threat landscape implications with technical depth",
+            "Hyped vs Reality": "Cut through the hype with practical, engineering reality and dry humor",
+            "Builder's Journey": "Share personal lessons from building or creating, being vulnerable about failures",
+            "Visual Data Stream": "Let the data tell the story - add sharp commentary to visualize the trend",
+            "History Repeats Theorist": "Connect today's tech trends to historical patterns, showing nothing is truly new",
+            "Toolbox Curator": "Share genuinely useful tools with honest assessment of pros/cons",
+
+            # Facebook BeHitech Pillars
+            "Culture Clash": "Highlight the cultural dynamics from Russian-Israeli perspective with humor and empathy",
+            "Golden Handcuffs": "Make it relatable to the high-tech lifestyle in Israel - the privilege and the trap",
+            "Army to Tech Pipeline": "Capture the unique Israeli reality of balancing miluim with tech work",
+            "Relocation Dilemma": "Touch the nerve of the eternal debate - stay or leave? With nuanced perspective",
+            "Professional Loneliness": "Be vulnerable about isolation and create space for community connection",
+
+            # Facebook Rusim Pillars
+            "Israeli Survival Guide": "Turn daily Israeli friction into observational comedy gold",
+            "Family Inc": "Find the universal family chaos humor that makes everyone nod and laugh",
+            "Nostalgia Trap": "Tap into shared 90s immigration memories with warmth and humor",
+            "Consumer Watchdog": "Help the community avoid being 'fraiers' with practical money-saving advice",
+            "Language Laboratory": "Celebrate the hilarious evolution of Russian-Hebrew-English mashup"
         }
 
         # Use the highest-scoring pillar's angle
