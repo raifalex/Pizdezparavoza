@@ -36,3 +36,7 @@ feedparser>=6.0.10             # RSS feed parsing
 pyyaml>=6.0                    # YAML configuration
 python-dateutil>=2.8.2         # Date utilities
 rich>=13.0.0                   # Beautiful terminal output
+
+# Handwriting Psychology Analyzer
+opencv-python>=4.8.0           # Image processing and computer vision
+Pillow>=10.0.0                 # Image loading and manipulation
