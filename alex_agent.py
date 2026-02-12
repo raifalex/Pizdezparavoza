@@ -10,6 +10,10 @@ Usage:
     python alex_agent.py feed-file <path> # Feed information from file
     python alex_agent.py generate         # Generate content without posting
     python alex_agent.py status           # Check system status
+    python alex_agent.py skills list      # List installed skills/plugins
+    python alex_agent.py skills install   # Install a skill from GitHub
+    python alex_agent.py skills analyze   # Analyze skill safety
+    python alex_agent.py skills explain   # Learn what skills are
 """
 
 import sys
@@ -24,6 +28,7 @@ load_dotenv("alex_agent/config/.env")
 from alex_agent.knowledge_base.persona import AlexPersona
 from alex_agent.input_processors.processor import InputProcessor
 from alex_agent.scheduler.daily_scheduler import AlexAgentScheduler
+from alex_agent.skills_manager.cli import add_skills_parser, handle_skills_command
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
@@ -221,6 +226,9 @@ def main():
     # Status command
     subparsers.add_parser('status', help='Show system status')
 
+    # Skills management commands
+    add_skills_parser(subparsers)
+
     args = parser.parse_args()
 
     if args.command == 'run':
@@ -235,6 +243,8 @@ def main():
         generate_content_only()
     elif args.command == 'status':
         show_status()
+    elif args.command == 'skills':
+        handle_skills_command(args)
     else:
         parser.print_help()
 
